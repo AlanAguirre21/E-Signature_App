@@ -1,16 +1,14 @@
-# React + Vite
+# E-Signature Portal — frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+React 19 + Vite + Tailwind 4 with the ZF design system (`src/index.css`, from `DESIGN_SYSTEM.md`).
 
-Currently, two official plugins are available:
+```
+src/app/          router shell, session (auth.jsx), layout
+src/components/   UI primitives (ui.jsx), PdfViewer, SignatureCanvas, OTP/PIN inputs, ReauthModal
+src/features/     auth, inbox, documents, signing, profile, admin
+src/lib/          api client (CSRF), formatting, status labels, PIN rules
+```
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+`npm run dev` serves http://localhost:5173 and proxies `/api` and `/v` to the backend on :3000 (`ESIGN_API_URL` to change it). `npm run build` writes `dist/`, which the backend serves in production; pdf.js character maps, fonts and wasm decoders are copied to `dist/pdfjs/`.
 
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+See the repository README for the full setup.

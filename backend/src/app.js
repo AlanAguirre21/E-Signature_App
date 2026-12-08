@@ -47,7 +47,8 @@ export function createApp() {
       contentSecurityPolicy: {
         directives: {
           defaultSrc: ["'self'"],
-          scriptSrc: ["'self'", (_req, res) => `'nonce-${res.locals.cspNonce}'`],
+          // 'wasm-unsafe-eval': pdf.js decodes JPEG 2000 / JBIG2 images with WebAssembly (no JS eval).
+          scriptSrc: ["'self'", "'wasm-unsafe-eval'", (_req, res) => `'nonce-${res.locals.cspNonce}'`],
           styleSrc: ["'self'", "'unsafe-inline'"],
           imgSrc: ["'self'", 'data:', 'blob:'],
           workerSrc: ["'self'", 'blob:'],

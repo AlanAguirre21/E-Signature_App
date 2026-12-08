@@ -10,7 +10,9 @@
     "setup:dev": "node scripts/setup-dev.js",
     "seed": "node scripts/seed.js",
     "migrate": "node scripts/migrate.js",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:e2e": "node test/e2e/smoke.mjs",
+    "bootstrap-admin": "node scripts/bootstrap-admin.js"
   },
   "keywords": [],
   "author": "Alan Haziel Aguirre García",

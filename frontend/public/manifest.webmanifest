@@ -1,0 +1,13 @@
+{
+  "name": "Portal de Firmas Electrónicas · ZF El Salto",
+  "short_name": "Firmas ZF",
+  "lang": "es",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#eef5ff",
+  "theme_color": "#2563eb",
+  "icons": [
+    { "src": "/ZF_logo.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

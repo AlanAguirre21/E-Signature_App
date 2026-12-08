@@ -1,0 +1,494 @@
+openapi: 3.1.0
+info:
+  title: E-Signature Portal — Integration API
+  version: 1.0.0
+  summary: Create documents for signature, track them and download the signed PDFs (ZF El Salto).
+  description: |
+    API for plant apps that send documents to the E-Signature Portal (spec §19, §20).
+
+    **Flow:** render your PDF/DOCX with signature tags (`{{firma:<roleKey>}}`) in the signature cells →
+    `POST /documents` with `slots: "auto"` and your record id as `externalRef` → receive webhooks
+    (`signature.completed`, `document.completed`) → download the final PDF with `GET /documents/{id}/file`.
+
+    **Tags:** `{{firma:<roleKey>}}`, `{{firma:<roleKey>#<n>}}` (same role in several places, n = 1–9),
+    optional box size `;w=<pt>;h=<pt>` (default 180×60, min 120×40, max 300×100). Reserved roles:
+    `@owner` (the requester given in `ownerZ`) and `@manager` (the requester's direct manager).
+    You name roles, never people: the portal resolves who signs.
+
+    **Webhook verification:** `expected = hex(HMAC_SHA256(webhookSecret, X-ESig-Timestamp + "." + rawBody))`;
+    accept when it equals the hex part of `X-ESig-Signature` (constant-time compare) and
+    |now − timestamp| ≤ 300 s. Deduplicate by `deliveryId`; deliveries can repeat. Respond 2xx within 10 s.
+    Retries after 1 min, 5 min, 30 min, 2 h, 6 h, 24 h. Events of one document arrive in order.
+servers:
+  - url: https://esign.elsalto.local/api/v1
+    description: Production (plant network)
+security:
+  - apiKey: []
+tags:
+  - name: Documents
+  - name: Files
+  - name: Catalog
+  - name: Health
+
+paths:
+  /health:
+    get:
+      tags: [Health]
+      summary: Liveness (no auth)
+      security: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string, examples: [ok] }
+                  db: { type: boolean }
+                  time: { type: string, format: date-time }
+
+  /documents:
+    post:
+      tags: [Documents]
+      summary: Create a document for signature
+      description: |
+        Accepted for asynchronous processing (DOCX conversion, tag detection, sealing of version 1).
+        The result arrives as webhook `document.ready` or `document.failed`, and on `GET /documents/{id}`.
+        Same `Idempotency-Key` + same request within 24 h returns the original response.
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema: { type: string, minLength: 8, maxLength: 100, examples: [2b9f0c5e-6f7a-4b1d-9a0e-2c7d8e1f3a4b] }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file, meta]
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: PDF or DOCX (no macros, not encrypted), ≤ 25 MB, ≤ 100 pages.
+                meta:
+                  type: string
+                  description: JSON string of `CreateDocumentMeta`.
+                  contentMediaType: application/json
+                  contentSchema: { $ref: '#/components/schemas/CreateDocumentMeta' }
+      responses:
+        '202':
+          description: Accepted
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CreateDocumentResponse' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '413': { $ref: '#/components/responses/Error' }
+        '415': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+    get:
+      tags: [Documents]
+      summary: List or find this app's documents
+      parameters:
+        - { name: externalRef, in: query, schema: { type: string } }
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/DocumentStatus' } }
+        - { name: updatedSince, in: query, schema: { type: string, format: date-time } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 50 } }
+        - { name: cursor, in: query, schema: { type: string }, description: '`nextCursor` from the previous page' }
+      responses:
+        '200':
+          description: Page of documents (newest first)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        documentId: { type: string }
+                        code: { type: string }
+                        title: { type: string }
+                        typeCode: { type: string }
+                        externalRef: { type: [string, 'null'] }
+                        status: { $ref: '#/components/schemas/DocumentStatus' }
+                        currentVersion: { type: integer }
+                        updatedAt: { type: string, format: date-time }
+                  nextCursor: { type: [string, 'null'] }
+        '401': { $ref: '#/components/responses/Error' }
+
+  /documents/{documentId}:
+    parameters:
+      - $ref: '#/components/parameters/documentId'
+    get:
+      tags: [Documents]
+      summary: Get a document with its slots and versions
+      responses:
+        '200':
+          description: Document
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Document' }
+        '404': { $ref: '#/components/responses/Error' }
+
+  /documents/{documentId}/slots:
+    parameters:
+      - $ref: '#/components/parameters/documentId'
+    post:
+      tags: [Documents]
+      summary: Request signatures on unused anchors
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [slots]
+              properties:
+                slots:
+                  type: array
+                  minItems: 1
+                  maxItems: 50
+                  items:
+                    type: object
+                    required: [anchor]
+                    properties:
+                      anchor: { type: string, examples: ['{{firma:director_planta}}'] }
+      responses:
+        '201':
+          description: Created slots
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  slots: { type: array, items: { $ref: '#/components/schemas/Slot' } }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+
+  /documents/{documentId}/slots/{slotId}:
+    parameters:
+      - $ref: '#/components/parameters/documentId'
+      - { name: slotId, in: path, required: true, schema: { type: string } }
+    delete:
+      tags: [Documents]
+      summary: Cancel a pending slot
+      responses:
+        '200':
+          description: Cancelled slot
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  slot: { $ref: '#/components/schemas/Slot' }
+        '409': { $ref: '#/components/responses/Error' }
+
+  /documents/{documentId}/cancel:
+    parameters:
+      - $ref: '#/components/parameters/documentId'
+    post:
+      tags: [Documents]
+      summary: Cancel the document (pending slots are cancelled; versions are kept)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string, minLength: 3, maxLength: 500 }
+      responses:
+        '200':
+          description: Document after cancellation
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Document' }
+        '409': { $ref: '#/components/responses/Error' }
+
+  /documents/{documentId}/file:
+    parameters:
+      - $ref: '#/components/parameters/documentId'
+    get:
+      tags: [Files]
+      summary: Download the latest version (sealed PDF)
+      responses:
+        '200': { $ref: '#/components/responses/PdfFile' }
+        '409': { $ref: '#/components/responses/Error' }
+
+  /documents/{documentId}/versions/{n}/file:
+    parameters:
+      - $ref: '#/components/parameters/documentId'
+      - { name: n, in: path, required: true, schema: { type: integer, minimum: 1 } }
+    get:
+      tags: [Files]
+      summary: Download version n
+      responses:
+        '200': { $ref: '#/components/responses/PdfFile' }
+        '404': { $ref: '#/components/responses/Error' }
+
+  /documents/{documentId}/original:
+    parameters:
+      - $ref: '#/components/parameters/documentId'
+    get:
+      tags: [Files]
+      summary: Download the original upload (PDF or DOCX, unchanged)
+      responses:
+        '200':
+          description: Original file
+          content:
+            application/pdf: { schema: { type: string, format: binary } }
+            application/vnd.openxmlformats-officedocument.wordprocessingml.document: { schema: { type: string, format: binary } }
+
+  /roles:
+    get:
+      tags: [Catalog]
+      summary: Active signature roles (to validate your templates)
+      responses:
+        '200':
+          description: Roles
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  roles:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        key: { type: string, examples: [gerente_calidad] }
+                        label: { type: string, examples: [Gerente de Calidad] }
+
+webhooks:
+  documentEvent:
+    post:
+      summary: Document event sent to the app's webhook URL
+      description: |
+        Events: `document.ready`, `document.failed`, `slot.created`, `signature.completed`, `document.completed`,
+        `slot.cancelled`, `slot.expired`, `document.cancelled`, `document.deleted`.
+      parameters:
+        - { name: X-ESig-Event, in: header, required: true, schema: { type: string } }
+        - { name: X-ESig-Delivery, in: header, required: true, schema: { type: string, format: uuid } }
+        - { name: X-ESig-Timestamp, in: header, required: true, schema: { type: string }, description: Unix seconds }
+        - { name: X-ESig-Signature, in: header, required: true, schema: { type: string, examples: ['sha256=5d2f…'] } }
+      requestBody:
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/WebhookPayload' }
+      responses:
+        '200':
+          description: Any 2xx acknowledges the delivery.
+
+components:
+  securitySchemes:
+    apiKey:
+      type: http
+      scheme: bearer
+      description: '`Authorization: Bearer esk_live_<40 base62 chars>`. Issued once by a portal admin; rotation keeps the old key valid 7 days.'
+
+  parameters:
+    documentId:
+      name: documentId
+      in: path
+      required: true
+      schema: { type: string, examples: [675a1f0c9b1e8a2d4c3f1a77] }
+
+  responses:
+    Error:
+      description: Error (see `code`)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    PdfFile:
+      description: Sealed PDF
+      headers:
+        X-ESig-Version: { schema: { type: integer } }
+        X-ESig-SHA256: { schema: { type: string } }
+        ETag: { schema: { type: string } }
+        Content-Disposition: { schema: { type: string, examples: ['attachment; filename="ESG-2026-000123_cambio-de-puesto_v2.pdf"'] } }
+      content:
+        application/pdf:
+          schema: { type: string, format: binary }
+
+  schemas:
+    DocumentStatus:
+      type: string
+      enum: [processing, failed, ready, pending, completed, cancelled, deletion_requested, scheduled_purge, purged]
+
+    CreateDocumentMeta:
+      type: object
+      required: [title, typeCode]
+      properties:
+        title: { type: string, minLength: 3, maxLength: 200 }
+        typeCode: { type: string, description: Must be granted to the app, examples: [CAMBIO_PUESTO] }
+        externalRef: { type: string, maxLength: 120, description: Unique per app, examples: [SCC-2026-000457] }
+        ownerZ: { type: string, description: Requester shown as owner (active user); needed for @owner / @manager, examples: [Z123456] }
+        slots:
+          description: '"auto" = one slot per detected tag; an array of anchors; or [] to create without slots.'
+          default: auto
+          oneOf:
+            - { type: string, const: auto }
+            - type: array
+              maxItems: 50
+              items:
+                type: object
+                required: [anchor]
+                properties:
+                  anchor: { type: string, examples: ['{{firma:gerente_calidad}}'] }
+        expiresInDays: { type: integer, minimum: 1, maximum: 90, description: Defaults to the document type }
+
+    CreateDocumentResponse:
+      type: object
+      properties:
+        documentId: { type: string }
+        code: { type: string, examples: [ESG-2026-000123] }
+        status: { $ref: '#/components/schemas/DocumentStatus' }
+        links:
+          type: object
+          properties:
+            self: { type: string }
+            portal: { type: string }
+
+    Slot:
+      type: object
+      properties:
+        slotId: { type: string }
+        anchor: { type: string }
+        roleKey: { type: string }
+        signer:
+          type: [object, 'null']
+          properties:
+            z: { type: string }
+            fullName: { type: string }
+            position: { type: [string, 'null'] }
+        status: { type: string, enum: [pending, signed, cancelled, expired] }
+        signedAt: { type: string, format: date-time }
+        signatureId: { type: string, description: 22-char public id used in the QR }
+        verifyUrl: { type: string }
+
+    Document:
+      type: object
+      properties:
+        documentId: { type: string }
+        code: { type: string }
+        title: { type: string }
+        typeCode: { type: string }
+        externalRef: { type: [string, 'null'] }
+        status: { $ref: '#/components/schemas/DocumentStatus' }
+        currentVersion: { type: integer }
+        expiresAt: { type: string, format: date-time }
+        failure:
+          type: [object, 'null']
+          properties:
+            code: { type: string }
+            message: { type: string }
+            details: {}
+        anchors:
+          type: array
+          items:
+            type: object
+            properties:
+              key: { type: string }
+              page: { type: integer }
+        slots: { type: array, items: { $ref: '#/components/schemas/Slot' } }
+        versions:
+          type: array
+          items:
+            type: object
+            properties:
+              number: { type: integer }
+              sha256: { type: string }
+              cause: { type: string, enum: [prepare, signature] }
+              createdAt: { type: string, format: date-time }
+        links:
+          type: object
+          properties:
+            self: { type: string }
+            portal: { type: string }
+
+    WebhookPayload:
+      type: object
+      required: [event, deliveryId, occurredAt, document]
+      properties:
+        event: { type: string }
+        deliveryId: { type: string, format: uuid }
+        occurredAt: { type: string, format: date-time }
+        document:
+          type: object
+          properties:
+            documentId: { type: string }
+            code: { type: string }
+            externalRef: { type: [string, 'null'] }
+            status: { $ref: '#/components/schemas/DocumentStatus' }
+            currentVersion: { type: integer }
+            latestSha256: { type: [string, 'null'] }
+            fileUrl: { type: [string, 'null'] }
+        signature:
+          type: object
+          description: Present on signature.completed
+          properties:
+            signatureId: { type: string }
+            anchor: { type: string }
+            signer:
+              type: object
+              properties:
+                z: { type: string }
+                fullName: { type: string }
+                position: { type: string }
+            signedAt: { type: string, format: date-time }
+        slot: { $ref: '#/components/schemas/Slot' }
+        error:
+          type: object
+          description: Present on document.failed
+          properties:
+            code: { type: string }
+            message: { type: string }
+            details: {}
+        file:
+          type: object
+          description: Only when the app has file push enabled, on signature.completed / document.completed, file ≤ 10 MB
+          properties:
+            filename: { type: string }
+            contentBase64: { type: string }
+            sha256: { type: string }
+
+    Error:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code:
+              type: string
+              enum:
+                - VALIDATION_ERROR
+                - UNAUTHORIZED
+                - DOC_TYPE_NOT_ALLOWED
+                - NOT_FOUND
+                - IDEMPOTENCY_CONFLICT
+                - EXTERNAL_REF_EXISTS
+                - INVALID_STATE
+                - FILE_TOO_LARGE
+                - UNSUPPORTED_FILE
+                - UNKNOWN_ROLE
+                - ROLE_UNASSIGNED
+                - ANCHOR_NOT_FOUND
+                - DUPLICATE_ANCHOR
+                - NO_ANCHORS
+                - UNKNOWN_USER
+                - PAGE_LIMIT
+                - RATE_LIMITED
+                - INTERNAL
+            message: { type: string }
+            details: {}
+            requestId: { type: string }

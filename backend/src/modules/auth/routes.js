@@ -27,11 +27,15 @@ const zField = z.string().trim().toUpperCase().regex(/^Z[0-9A-Z]{3,12}$/, 'Z inv
 const pinField = z.string().regex(/^\d{6}$/, 'El PIN debe tener 6 dígitos');
 const codeField = z.string().regex(/^\d{6}$/, 'El código debe tener 6 dígitos');
 
-const perIp = limitJson(10, 60_000);
+// Spec §11.3: 10 login *starts* per IP per minute and 20 per Z per hour. Code verification has its own,
+// looser limiter (a shared counter would allow only 5 complete logins per IP per minute); OTP guessing
+// is already capped at 5 attempts per challenge.
+const startPerIp = limitJson(10, 60_000);
 const perZ = limitJson(20, 3600_000, (req) => `z:${String(req.body?.z || '').toUpperCase()}`);
+const verifyPerIp = limitJson(30, 60_000);
 
 // ---------------------------------------------------------------- login
-authRouter.post('/login/start', perIp, perZ, async (req, res) => {
+authRouter.post('/login/start', startPerIp, perZ, async (req, res) => {
   const body = parse(z.object({ z: zField, pin: pinField }), req.body);
   const user = await User.findOne({ z: body.z });
   await verifyPinOrThrow(user, body.pin, { ip: req.ip });
@@ -45,7 +49,7 @@ authRouter.post('/login/start', perIp, perZ, async (req, res) => {
   res.json(otp);
 });
 
-authRouter.post('/login/verify', perIp, async (req, res) => {
+authRouter.post('/login/verify', verifyPerIp, async (req, res) => {
   const body = parse(
     z.object({ challengeId: z.string(), code: codeField, trustDevice: z.boolean().optional(), sharedDevice: z.boolean().optional() }),
     req.body,
@@ -60,7 +64,7 @@ authRouter.post('/login/verify', perIp, async (req, res) => {
 });
 
 // ---------------------------------------------------------------- first-time PIN setup (FR-AUTH-02)
-authRouter.post('/pin/setup/start', perIp, perZ, async (req, res) => {
+authRouter.post('/pin/setup/start', startPerIp, perZ, async (req, res) => {
   const body = parse(z.object({ z: zField }), req.body);
   const user = await User.findOne({ z: body.z, active: true });
   if (!user || !user.mustSetPin || user.pinAdminLocked) {
@@ -69,7 +73,7 @@ authRouter.post('/pin/setup/start', perIp, perZ, async (req, res) => {
   res.json(await issueOtp(user, 'pin_setup', { ip: req.ip }));
 });
 
-authRouter.post('/pin/setup/finish', perIp, async (req, res) => {
+authRouter.post('/pin/setup/finish', verifyPerIp, async (req, res) => {
   const body = parse(z.object({ challengeId: z.string(), code: codeField, newPin: pinField, sharedDevice: z.boolean().optional() }), req.body);
   // Check the PIN rules before consuming the code so a rule error does not burn the OTP.
   const pre = await OtpChallenge.findById(body.challengeId).catch(() => null);
@@ -110,7 +114,7 @@ authRouter.post('/pin/change', requireUser, requireCsrf, async (req, res) => {
 });
 
 // ---------------------------------------------------------------- misc
-authRouter.post('/otp/resend', perIp, async (req, res) => {
+authRouter.post('/otp/resend', verifyPerIp, async (req, res) => {
   const body = parse(z.object({ challengeId: z.string() }), req.body);
   res.json(await resendOtp(body.challengeId, { ip: req.ip }));
 });

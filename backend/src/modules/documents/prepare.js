@@ -82,7 +82,6 @@ export async function prepareDocument(documentId) {
     doc.failure = null;
     const slotsRequest = doc.pendingSlotsRequest;
     doc.pendingSlotsRequest = null;
-    await doc.save();
     await audit({
       actor: actors.system(),
       action: 'document.prepared',
@@ -90,11 +89,20 @@ export async function prepareDocument(documentId) {
       details: { version: 1, sha256: sha256(sealed), anchors: anchors.length, pageCount },
     });
 
-    // Integration API: slots requested at creation ("auto" or explicit anchors).
+    // Integration API: slots requested at creation ("auto" or explicit anchors). createSlots saves the
+    // document directly as `pending`, so callers never observe an intermediate `ready` without slots.
     if (slotsRequest && (slotsRequest === 'auto' || slotsRequest.length)) {
       const keys = slotsRequest === 'auto' ? doc.anchors.map((a) => a.key) : slotsRequest;
-      if (!keys.length) throw new AppError(422, 'NO_ANCHORS', 'No se encontraron etiquetas de firma en el documento.');
-      await createSlots(doc, keys, { type: 'app', id: String(doc.source.appId) }, { actor: { type: 'app', id: String(doc.source.appId) }, initial: true });
+      try {
+        if (!keys.length) throw new AppError(422, 'NO_ANCHORS', 'No se encontraron etiquetas de firma en el documento.');
+        await createSlots(doc, keys, { type: 'app', id: String(doc.source.appId) }, { actor: { type: 'app', id: String(doc.source.appId) }, initial: true });
+      } catch (err) {
+        doc.status = 'processing'; // keep v1 and anchors; fail() below marks the document failed
+        await doc.save();
+        throw err;
+      }
+    } else {
+      await doc.save();
     }
     const fresh = await Document.findById(doc._id);
     await emitWebhook(fresh, 'document.ready', { anchors: fresh.anchors.map((a) => ({ key: a.key, page: a.page })) });

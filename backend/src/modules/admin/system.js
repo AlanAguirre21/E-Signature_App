@@ -150,7 +150,12 @@ systemRouter.get('/status', async (_req, res) => {
     disk,
     lastBackup: lastBackup ? lastBackup.trim() : null,
     lastIntegrityCheck: settings.lastIntegrityCheck,
-    openIntegrityAlerts: await IntegrityAlert.find({ resolvedAt: null }).sort({ detectedAt: -1 }).limit(20).lean(),
+    openIntegrityAlerts: await Promise.all(
+      (await IntegrityAlert.find({ resolvedAt: null }).sort({ detectedAt: -1 }).limit(20).lean()).map(async (a) => ({
+        ...a,
+        document: a.documentId ? await Document.findById(a.documentId, { code: 1, title: 1 }).lean() : null,
+      })),
+    ),
     seal,
     teamsConfigured: Boolean(config.powerAutomate.otpFlowUrl),
     notifyConfigured: Boolean(config.powerAutomate.notifyFlowUrl),
