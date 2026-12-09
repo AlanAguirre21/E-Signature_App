@@ -8,6 +8,7 @@ import { audit, actors } from '../../audit/audit.js';
 import { verifyPinOrThrow, pinRuleViolation, hashPin } from './pin.js';
 import { issueOtp, consumeOtp, resendOtp } from './otp.js';
 import { createSession, destroySession, trustDevice, isTrustedDevice, requireUser, requireCsrf } from './session.js';
+import { assertNotSystemAccount } from './systemAdmin.js';
 
 export const authRouter = Router();
 
@@ -97,13 +98,16 @@ authRouter.post('/pin/setup/finish', verifyPerIp, async (req, res) => {
 });
 
 // ---------------------------------------------------------------- PIN change (FR-AUTH-06)
+// The protected system account's PIN is managed only from .env (SYSTEM_ADMIN_PIN).
 authRouter.post('/pin/change/start', requireUser, requireCsrf, async (req, res) => {
+  assertNotSystemAccount(req.user);
   const body = parse(z.object({ currentPin: pinField }), req.body);
   await verifyPinOrThrow(req.user, body.currentPin, { ip: req.ip });
   res.json(await issueOtp(req.user, 'pin_change', { ip: req.ip }));
 });
 
 authRouter.post('/pin/change', requireUser, requireCsrf, async (req, res) => {
+  assertNotSystemAccount(req.user);
   const body = parse(z.object({ challengeId: z.string(), code: codeField, newPin: pinField }), req.body);
   const violation = pinRuleViolation(body.newPin, req.user.z);
   if (violation) throw errors.validation([{ path: 'newPin', message: violation }], violation);

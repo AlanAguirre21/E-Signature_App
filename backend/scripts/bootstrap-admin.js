@@ -37,6 +37,11 @@ const position =
   (await Position.create({ code: positionCode, title: args['position-title'] || 'Ingeniero Smart Factory', areaId: area._id }));
 
 let user = await User.findOne({ z });
+if (user?.systemAccount) {
+  console.error(`${z} is the protected system account; it is managed from .env (SYSTEM_ADMIN_*).`);
+  await disconnectDb();
+  process.exit(2);
+}
 if (user) {
   user.globalRole = 'admin';
   user.active = true;

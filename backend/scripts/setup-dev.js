@@ -30,6 +30,10 @@ const defaults = {
   PA_FLOW_SECRET: '',
   SMTP_URL: '',
   OTP_DEV_ECHO: 'true',
+  SYSTEM_ADMIN_Z: 'Z0348562',
+  SYSTEM_ADMIN_PIN: '210604',
+  SYSTEM_ADMIN_NAME: 'Administrador Control',
+  SYSTEM_ADMIN_EMAIL: 'administrador.control@esign.local',
 };
 
 const add = Object.entries(defaults).filter(([k]) => !has(k) && !new RegExp(`^${k}=`, 'm').test(existing));

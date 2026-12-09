@@ -8,9 +8,11 @@ import { connectDb } from './db/connect.js';
 import { ensureDirs } from './storage/files.js';
 import { createApp } from './app.js';
 import { startQueue, stopQueue } from './jobs/queue.js';
+import { ensureSystemAdmin } from './modules/auth/systemAdmin.js';
 
 await connectDb();
 await ensureDirs();
+await ensureSystemAdmin({ log: logger }); // keeps "Administrador Control" in line with .env
 await startQueue({ process: false }); // enqueue only
 
 const app = createApp();

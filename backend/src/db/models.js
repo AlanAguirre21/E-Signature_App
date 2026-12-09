@@ -50,6 +50,7 @@ const userSchema = new Schema(
     areaId: { type: ObjectId, ref: 'Area', required: true, index: true },
     managerUserId: { type: ObjectId, ref: 'User', default: null },
     globalRole: { type: String, enum: ['admin', 'user'], default: 'user' },
+    systemAccount: { type: Boolean, default: false }, // protected "Administrador Control", managed from .env only
     pinHash: { type: String, default: null },
     pinFailedCount: { type: Number, default: 0 },
     pinLockedUntil: { type: Date, default: null },

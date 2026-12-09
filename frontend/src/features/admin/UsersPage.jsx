@@ -273,18 +273,27 @@ export default function UsersPage() {
                       <div className="flex flex-wrap gap-1">
                         <ActiveBadge active={u.active} />
                         {u.globalRole === 'admin' && <Badge color="blue">Admin</Badge>}
+                        {u.systemAccount && <Badge color="gray">Protegida</Badge>}
                         {u.mustSetPin && <Badge color="orange">Sin PIN</Badge>}
                         {u.pinLocked && <Badge color="red">PIN bloqueado</Badge>}
                         {!u.hasSignature && <Badge color="gray">Sin firma</Badge>}
                       </div>
                     </td>
                     <td className="text-right whitespace-nowrap">
-                      <Button variant="ghost" size="sm" onClick={() => setResetting(u)} title="Restablecer PIN" aria-label="Restablecer PIN">
-                        <KeyRound size={14} />
-                      </Button>
-                      <Button variant="ghost" size="sm" onClick={() => setEditing(u)} aria-label="Editar">
-                        <Pencil size={14} />
-                      </Button>
+                      {u.systemAccount ? (
+                        <span className="text-xs text-text-faint" title="Cuenta del sistema: se administra solo desde la configuración del servidor">
+                          No editable
+                        </span>
+                      ) : (
+                        <>
+                          <Button variant="ghost" size="sm" onClick={() => setResetting(u)} title="Restablecer PIN" aria-label="Restablecer PIN">
+                            <KeyRound size={14} />
+                          </Button>
+                          <Button variant="ghost" size="sm" onClick={() => setEditing(u)} aria-label="Editar">
+                            <Pencil size={14} />
+                          </Button>
+                        </>
+                      )}
                     </td>
                   </tr>
                 ))}

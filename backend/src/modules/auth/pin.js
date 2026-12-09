@@ -65,7 +65,8 @@ export async function verifyPinOrThrow(user, pin, { ip } = {}) {
   }
   const recent = (user.pinLockouts || []).filter((t) => now - new Date(t) < 24 * 3600_000);
   recent.push(now);
-  const adminLock = recent.length >= LOCKOUTS_FOR_ADMIN_LOCK;
+  // The protected system account only gets temporary lockouts: no one may reset its PIN, so a permanent lock would be final.
+  const adminLock = recent.length >= LOCKOUTS_FOR_ADMIN_LOCK && !user.systemAccount;
   await User.updateOne(
     { _id: user._id },
     { $set: { pinFailedCount: 0, pinLockedUntil: addMinutes(now, LOCK_MINUTES), pinLockouts: recent, pinAdminLocked: adminLock } },

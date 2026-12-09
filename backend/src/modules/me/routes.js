@@ -45,6 +45,7 @@ meRouter.get('/', async (req, res) => {
     area: u.areaId ? { code: u.areaId.code, name: u.areaId.name } : null,
     manager: u.managerUserId ? { z: u.managerUserId.z, fullName: u.managerUserId.fullName } : null,
     isAdmin: u.globalRole === 'admin',
+    systemAccount: Boolean(u.systemAccount),
     hasSignature: Boolean(u.signatureImage),
     signatureUpdatedAt: u.signatureImage?.updatedAt || null,
     pinChangedAt: u.pinChangedAt,

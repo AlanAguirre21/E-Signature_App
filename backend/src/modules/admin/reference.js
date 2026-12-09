@@ -10,6 +10,7 @@ import { audit, actors } from '../../audit/audit.js';
 import { resolveRole } from '../documents/roles.js';
 import { slotIsBeingSigned } from '../documents/service.js';
 import { notifySlotAssigned } from '../../notifications/events.js';
+import { assertNotSystemAccount } from '../auth/systemAdmin.js';
 
 export const referenceRouter = Router();
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024, files: 1 } });
@@ -78,6 +79,7 @@ const userDto = (u) => ({
   pinLocked: Boolean(u.pinAdminLocked || (u.pinLockedUntil && u.pinLockedUntil > new Date())),
   pinAdminLocked: u.pinAdminLocked,
   hasSignature: Boolean(u.signatureImage),
+  systemAccount: Boolean(u.systemAccount),
   createdAt: u.createdAt,
 });
 
@@ -105,12 +107,22 @@ referenceRouter.post('/users', async (req, res) => {
   res.status(201).json(userDto(await populateUser(User.findById(u._id)).lean()));
 });
 
+/** Loads the target user and refuses the protected system account (403) before any change. */
+async function loadEditableUser(id) {
+  if (!mongoose.isValidObjectId(id)) throw errors.notFound();
+  const target = await User.findById(id, { systemAccount: 1 }).lean();
+  if (!target) throw errors.notFound();
+  assertNotSystemAccount(target);
+  return target;
+}
+
 referenceRouter.put('/users/:id', async (req, res) => {
   const body = parse(userSchema.partial(), req.body);
+  await loadEditableUser(req.params.id);
   if (String(req.params.id) === String(req.user._id) && (body.active === false || body.globalRole === 'user')) {
     throw errors.invalidState('No puedes quitarte el rol de administrador ni desactivarte a ti mismo.');
   }
-  const u = await User.findByIdAndUpdate(req.params.id, body, { returnDocument: 'after', runValidators: true });
+  const u = await User.findOneAndUpdate({ _id: req.params.id, systemAccount: { $ne: true } }, body, { returnDocument: 'after', runValidators: true });
   if (!u) throw errors.notFound();
   if (body.active === false) await Session.deleteMany({ userId: u._id });
   await auditChange(req, 'user.updated', { type: 'user', id: u._id }, { fields: Object.keys(body) });
@@ -119,8 +131,9 @@ referenceRouter.put('/users/:id', async (req, res) => {
 
 referenceRouter.post('/users/:id/reset-pin', async (req, res) => {
   const body = parse(z.object({ reason: z.string().trim().min(3).max(300) }), req.body);
-  const u = await User.findByIdAndUpdate(
-    req.params.id,
+  await loadEditableUser(req.params.id);
+  const u = await User.findOneAndUpdate(
+    { _id: req.params.id, systemAccount: { $ne: true } },
     { $set: { pinHash: null, mustSetPin: true, pinFailedCount: 0, pinLockedUntil: null, pinLockouts: [], pinAdminLocked: false } },
     { returnDocument: 'after' },
   );
@@ -196,7 +209,11 @@ referenceRouter.post('/users/import', upload.single('file'), async (req, res) =>
   const missing = ['z', 'fullName', 'email', 'positionCode', 'areaCode'].filter((k) => col[k] < 0);
   if (missing.length) throw errors.validation([{ path: 'header', message: `Faltan columnas: ${missing.join(', ')}` }]);
 
-  const [positions, areas] = await Promise.all([Position.find().lean(), Area.find().lean()]);
+  const [positions, areas, protectedZ] = await Promise.all([
+    Position.find().lean(),
+    Area.find().lean(),
+    User.distinct('z', { systemAccount: true }),
+  ]);
   const report = { created: 0, updated: 0, errors: [], dryRun };
   const parsed = [];
   rows.slice(1).forEach((r, i) => {
@@ -207,6 +224,7 @@ referenceRouter.post('/users/import', upload.single('file'), async (req, res) =>
     const area = areas.find((a) => a.code === rec.areaCode);
     const problems = [];
     if (!Z_REGEX.test(rec.z)) problems.push('Z inválida');
+    if (protectedZ.includes(rec.z)) problems.push('cuenta protegida, no se puede modificar');
     if (rec.fullName.length < 3) problems.push('nombre inválido');
     if (!/^\S+@\S+\.\S+$/.test(rec.email)) problems.push('correo inválido');
     if (!pos) problems.push(`puesto ${rec.positionCode} no existe`);
@@ -234,7 +252,7 @@ referenceRouter.post('/users/import', upload.single('file'), async (req, res) =>
     for (const rec of parsed.filter((p) => p.managerZ)) {
       const mgr = await User.findOne({ z: rec.managerZ }, { _id: 1 }).lean();
       if (!mgr) report.errors.push({ row: rec.rowNo, z: rec.z, message: `jefe ${rec.managerZ} no existe` });
-      else await User.updateOne({ z: rec.z }, { $set: { managerUserId: mgr._id } });
+      else await User.updateOne({ z: rec.z, systemAccount: { $ne: true } }, { $set: { managerUserId: mgr._id } });
     }
     await auditChange(req, 'user.imported', { type: 'user', id: null }, { created: report.created, updated: report.updated, errors: report.errors.length });
   } else {

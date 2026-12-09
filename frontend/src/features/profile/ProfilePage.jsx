@@ -220,7 +220,11 @@ export default function ProfilePage() {
           </Card>
           <Card>
             <p className="section-title mb-3">Seguridad</p>
-            <ChangePin user={user} />
+            {user.systemAccount ? (
+              <p className="text-sm text-text-faint">Cuenta protegida del sistema: el PIN se administra solo desde la configuración del servidor.</p>
+            ) : (
+              <ChangePin user={user} />
+            )}
           </Card>
         </div>
 

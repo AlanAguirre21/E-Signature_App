@@ -18,6 +18,22 @@ function required(name) {
   return v;
 }
 
+// Protected "Administrador Control" account (see src/modules/auth/systemAdmin.js).
+function systemAdmin() {
+  const z = required('SYSTEM_ADMIN_Z').trim().toUpperCase();
+  const pin = required('SYSTEM_ADMIN_PIN').trim();
+  const email = required('SYSTEM_ADMIN_EMAIL').trim().toLowerCase();
+  if (!/^Z[0-9A-Z]{3,12}$/.test(z)) throw new Error('SYSTEM_ADMIN_Z must look like Z1234567');
+  if (!/^\d{6}$/.test(pin)) throw new Error('SYSTEM_ADMIN_PIN must be exactly 6 digits');
+  return {
+    z,
+    pin,
+    email,
+    teamsUpn: (env.SYSTEM_ADMIN_TEAMS_UPN || email).trim().toLowerCase(),
+    fullName: (env.SYSTEM_ADMIN_NAME || 'Administrador Control').trim(),
+  };
+}
+
 export const config = {
   nodeEnv,
   isProd,
@@ -26,6 +42,7 @@ export const config = {
   mongoUri: env.MONGO_URI || 'mongodb://127.0.0.1:27017/esign',
   sessionSecret: required('SESSION_SECRET'),
   dataEncryptionKey: required('DATA_ENCRYPTION_KEY'),
+  systemAdmin: systemAdmin(),
   dataDir: path.resolve(backendRoot, env.DATA_DIR || './data'),
   frontendDist: path.resolve(backendRoot, env.FRONTEND_DIST || '../frontend/dist'),
   publicBaseUrl: (env.PUBLIC_BASE_URL || 'http://localhost:5173').replace(/\/$/, ''),

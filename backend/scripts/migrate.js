@@ -2,6 +2,7 @@
 import mongoose from 'mongoose';
 import { connectDb, disconnectDb } from '../src/db/connect.js';
 import { getSettings } from '../src/db/models.js';
+import { ensureSystemAdmin } from '../src/modules/auth/systemAdmin.js';
 
 await connectDb();
 for (const name of mongoose.modelNames()) {
@@ -12,4 +13,6 @@ for (const name of mongoose.modelNames()) {
 }
 await getSettings();
 console.log('settings ok');
+const sysAdmin = await ensureSystemAdmin();
+console.log(`system admin ok: ${sysAdmin.z} (${sysAdmin.fullName})`);
 await disconnectDb();

@@ -80,21 +80,22 @@ sudo -u esign nano backend/.env       # fill every value; see the comments in th
 sudo chmod 400 backend/.env
 ```
 
-Required values: `MONGO_URI` (with `esign_app` and `replicaSet=rs0`), `SESSION_SECRET`, `DATA_ENCRYPTION_KEY` (`openssl rand -base64 32`), `SEAL_P12_PATH` / `SEAL_P12_PASSPHRASE`, `TLS_CERT_PATH` / `TLS_KEY_PATH`, `PUBLIC_BASE_URL` (the URL printed in every QR code: get it right before the first signature), `PA_OTP_FLOW_URL`, `PA_NOTIFY_FLOW_URL`, `PA_FLOW_SECRET`. `OTP_DEV_ECHO` is ignored when `NODE_ENV=production`.
+Required values: `MONGO_URI` (with `esign_app` and `replicaSet=rs0`), `SESSION_SECRET`, `DATA_ENCRYPTION_KEY` (`openssl rand -base64 32`), `SEAL_P12_PATH` / `SEAL_P12_PASSPHRASE`, `TLS_CERT_PATH` / `TLS_KEY_PATH`, `PUBLIC_BASE_URL` (the URL printed in every QR code: get it right before the first signature), `PA_OTP_FLOW_URL`, `PA_NOTIFY_FLOW_URL`, `PA_FLOW_SECRET`, `SYSTEM_ADMIN_Z` / `SYSTEM_ADMIN_PIN` / `SYSTEM_ADMIN_EMAIL` (see below). `OTP_DEV_ECHO` is ignored when `NODE_ENV=production`.
 
 Port 443 as non-root: `sudo setcap 'cap_net_bind_service=+ep' "$(readlink -f "$(which node)")"` (repeat after each Node upgrade), or set `PORT=8443` and redirect 443 → 8443 in the firewall.
 
 ```bash
 cd /srv/esign/app/backend
-sudo -u esign npm run migrate
-sudo -u esign npm run bootstrap-admin -- --z Z123456 --name "Nombre Apellido" --email nombre.apellido@zf.com
+sudo -u esign npm run migrate          # also creates the protected "Administrador Control" account
 cd /srv/esign/app
 sudo -u esign pm2 start ecosystem.config.cjs
 sudo -u esign pm2 save
 sudo pm2 startup systemd -u esign --hp /home/esign
 ```
 
-The first admin opens the portal → **Primer ingreso**, receives a Teams code, sets a PIN and draws a signature. Then, in the admin console: Catálogos (areas, positions, document types) → Usuarios (import the HR CSV/XLSX) → Roles de firma → Apps e integración.
+**Administrador Control (protected system account).** `npm run migrate` creates it from `SYSTEM_ADMIN_Z`, `SYSTEM_ADMIN_PIN`, `SYSTEM_ADMIN_NAME` and `SYSTEM_ADMIN_EMAIL` (optional `SYSTEM_ADMIN_TEAMS_UPN`); if a user with that Z already exists, it is converted into this account. The API re-applies these values on every start. No one can edit, deactivate, demote, reset or change the PIN of this account from the portal or the user import, admins included. To change its PIN or e-mail, edit `backend/.env` and run `pm2 reload esign-api`. It logs in with Z + PIN + Teams code like everyone else, so `SYSTEM_ADMIN_EMAIL`/`SYSTEM_ADMIN_TEAMS_UPN` must be a real Teams account. After 5 wrong PINs it is locked for 15 minutes, but it is never locked permanently.
+
+Further admins can be added from the portal, or with `npm run bootstrap-admin -- --z Z123456 --name "Nombre Apellido" --email nombre.apellido@zf.com`. A new admin opens the portal → **Primer ingreso**, receives a Teams code, sets a PIN and draws a signature. Then, in the admin console: Catálogos (areas, positions, document types) → Usuarios (import the HR CSV/XLSX) → Roles de firma → Apps e integración.
 
 ## 5. Power Automate flows (spec §22)
 
