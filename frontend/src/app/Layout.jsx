@@ -6,6 +6,7 @@ import {
   Activity,
   AppWindow,
   BadgeCheck,
+  BotMessageSquare,
   FileText,
   FolderCog,
   Inbox,
@@ -22,7 +23,7 @@ import {
 } from 'lucide-react'
 import { useAuth } from './auth.jsx'
 import { get } from '../lib/api.js'
-import Asistente from '../components/Asistente.jsx'
+import Otto from '../components/Otto.jsx'
 
 function NavItem({ to, icon: Icon, children, badge, end }) {
   return (
@@ -37,13 +38,14 @@ function NavItem({ to, icon: Icon, children, badge, end }) {
 function Sidebar({ user, inboxCount }) {
   return (
     <nav className="flex h-full flex-col gap-1 p-3" aria-label="Navegación principal">
-      <div className="mb-3 flex flex-col items-start gap-2 px-2 py-2">
-        <img src="/SF_logo.svg" alt="Smart Factory" className="h-18 w-auto max-w-full self-center" />
-        <div className="w-full text-center leading-tight">
-          <h1 className="text-base font-bold text-text">Portal de Firmas</h1>
-          <h2 className="text-xs font-medium text-text-faint">ZF El Salto</h2>
-        </div>
-      </div>
+      {/* Identidad de la app arriba (ancla de inicio); no es encabezado: el <h1> es el título de cada página. */}
+      <NavLink to="/" className="mb-3 flex items-center gap-2.5 rounded-xl px-2 py-2 pr-10 lg:pr-2" aria-label="Portal de Firmas, inicio">
+        <img src="/ZF_logo.svg" alt="" className="h-8 w-8 shrink-0" />
+        <span className="leading-tight">
+          <span className="block text-base font-bold text-heading">Portal de Firmas</span>
+          <span className="block text-xs font-medium text-text-faint">ZF El Salto</span>
+        </span>
+      </NavLink>
       <NavItem to="/" icon={Inbox} badge={inboxCount} end>
         Por firmar
       </NavItem>
@@ -88,11 +90,18 @@ function Sidebar({ user, inboxCount }) {
           <NavItem to="/admin/audit" icon={ScrollText}>
             Auditoría
           </NavItem>
+          <NavItem to="/admin/otto" icon={BotMessageSquare}>
+            Preguntas a OTTO
+          </NavItem>
         </>
       )}
       <div className="mt-auto pt-4">
-        <div className="mb-2 flex items-center gap-2 px-2 text-xs text-text-faint">
+        <div className="mb-3 flex items-center gap-2 px-2 text-xs text-text-faint">
           <ShieldCheck size={14} aria-hidden /> Sesión de {user.fullName.split(' ')[0]} ({user.z})
+        </div>
+        {/* Marca de la plataforma Smart Factory al pie, como sello "parte de". */}
+        <div className="border-t border-border px-2 pt-3 pb-1">
+          <img src="/SF_logo.svg" alt="Smart Factory" className="mx-auto h-14 w-auto max-w-full" />
         </div>
       </div>
     </nav>
@@ -150,7 +159,7 @@ export default function Layout() {
           <Outlet />
         </main>
       </div>
-      <Asistente user={user} />
+      <Otto user={user} />
     </div>
   )
 }

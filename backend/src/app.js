@@ -19,6 +19,7 @@ import { documentsRouter } from './modules/documents/routes.js';
 import { signingRouter } from './modules/signing/routes.js';
 import { verifyRouter } from './modules/verify/routes.js';
 import { integrationRouter } from './modules/integration/routes.js';
+import { ottoRouter } from './modules/otto/routes.js';
 
 export function createApp() {
   const app = express();
@@ -73,6 +74,7 @@ export function createApp() {
   app.use('/api/auth', authRouter);
   app.use('/api/me', meRouter);
   app.use('/api/admin', adminRouter);
+  app.use('/api/otto', ottoRouter);
   app.use('/api', documentsRouter);
   app.use('/api', signingRouter);
   app.use('/api', (_req, _res, next) => next(new AppError(404, 'NOT_FOUND', 'Ruta no encontrada.')));

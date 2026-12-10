@@ -394,6 +394,23 @@ const integrityAlertSchema = new Schema({
 });
 export const IntegrityAlert = model('IntegrityAlert', integrityAlertSchema, 'integrityAlerts');
 
+// Questions typed to OTTO (the help robot) that it could not answer. Anonymous on purpose: they only
+// show which FAQs are missing. Long numbers and e-mails are masked before saving; kept 180 days.
+export const OTTO_RESULTS = ['no_match', 'none_of_suggestions', 'wrong_answer'];
+const ottoQuestionSchema = new Schema({
+  text: { type: String, required: true, maxlength: 200 },
+  result: { type: String, enum: OTTO_RESULTS, required: true },
+  route: { type: String, maxlength: 120, default: '' },
+  suggestions: { type: [String], default: [] },
+  lang: { type: String, enum: ['es', 'en'], default: 'es' },
+  reviewed: { type: Boolean, default: false },
+  reviewedAt: { type: Date, default: null },
+  reviewedBy: { type: ObjectId, ref: 'User', default: null },
+  createdAt: { type: Date, default: Date.now, expires: 180 * 24 * 3600 },
+});
+ottoQuestionSchema.index({ reviewed: 1, createdAt: -1 });
+export const OttoQuestion = model('OttoQuestion', ottoQuestionSchema, 'ottoQuestions');
+
 const counterSchema = new Schema({ _id: String, seq: { type: Number, default: 0 } });
 export const Counter = model('Counter', counterSchema, 'counters');
 

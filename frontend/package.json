@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "vite build",
     "lint": "oxlint",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test:otto": "node scripts/probar-otto.mjs public/vendor/faq-bot.js src/content/ayuda.js scripts/otto-frases.mjs"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.108.7",

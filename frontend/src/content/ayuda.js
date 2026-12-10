@@ -1,51 +1,71 @@
-// Contenido del robot asistente (public/vendor/faq-bot.js): preguntas frecuentes y recorrido guiado.
+// Contenido de OTTO, el robot asistente (public/vendor/faq-bot.js): preguntas frecuentes y recorrido guiado.
 // Los nombres de botones y pantallas van tal como se ven en la app; si cambias uno allá, cámbialo aquí.
 // Cada parte que se explica está marcada en la pantalla con data-tour="…" (o la prop `tour` de PageHeader).
 
 const t = (nombre) => `[data-tour="${nombre}"]`
 
-// Ruta "canónica" de la pantalla de un documento: /d/123 → /d (ver Asistente.jsx).
+// Ruta "canónica" de la pantalla de un documento: /d/123 → /d (ver Otto.jsx).
 export const RUTA_DOCUMENTO = '/d'
 
+// Sinónimos propios del portal para la búsqueda por texto de OTTO (el primero de cada grupo es el que cuenta).
+// Los generales (firma/sign, código/code, vencer/caducar…) ya vienen en faq-bot.js.
+export const SINONIMOS = [
+  ['pin', 'nip', 'contrasena', 'clave', 'password', 'pass'],
+  ['teams', 'chat', 'mensaje'],
+  ['estado', 'status', 'avance', 'progreso'],
+]
+
+// keywords (en FAQS y en pasos del recorrido): otras palabras con que la gente pregunta lo mismo.
+// Solo sirven para la búsqueda por texto; no se muestran.
 export const FAQS = [
   {
     q: '¿Cómo firmo un documento?',
+    keywords: 'pendiente pendientes firmar aceptar pdf',
     a: 'En «Por firmar» toca Firmar junto al documento (o ábrelo y usa Firmar).\n• Lee y acepta el texto.\n• Escribe tu PIN y toca Enviar código a Teams.\n• Escribe el código de 6 dígitos que te llega por Teams y toca Firmar.',
   },
   {
     q: '¿Puedo firmar varios documentos a la vez?',
+    keywords: 'varios lote todos juntos mismo tiempo seleccionados casillas',
     a: 'Sí. En «Por firmar» marca las casillas (hasta 20) y toca Firmar seleccionados. Usas un solo PIN y un solo código de Teams para todos.',
   },
   {
     q: '¿Cómo guardo mi firma?',
+    keywords: 'guardar registrar dibujar foto imagen cambiar',
     a: 'Ve a «Mi perfil y firma», sección Mi firma:\n• Dibujar: con el dedo, lápiz o mouse.\n• Subir foto: firma en hoja blanca con pluma oscura; el sistema limpia el fondo.\nSin firma guardada no puedes firmar.',
   },
   {
     q: '¿Cómo pido firmas en un documento?',
+    keywords: 'solicitar mandar enviar circular firmantes jefe preparar',
     a: 'En «Subir documento» elige el PDF o DOCX, el tipo y el título, y toca Subir y preparar. Después revisa quién firma en cada lugar y toca «Solicitar … firma(s)». Cada firmante recibe un mensaje en Teams.',
   },
   {
     q: '¿Cómo marco dónde va cada firma?',
+    keywords: 'etiqueta lugar marcar word docx plantilla recuadros',
     a: 'Escribe en el documento una etiqueta como {{firma:gerente_calidad}} donde va la firma.\n• Mismo rol dos veces: {{firma:supervisor#2}}\n• Tu jefe directo: {{firma:@manager}}\nSi no pusiste etiquetas, usa Colocar recuadros manualmente en la pantalla del documento.',
   },
   {
     q: '¿Cómo sé quién ya firmó?',
+    keywords: 'quien estado faltan cuantas lleva van firmantes seguimiento',
     a: 'En «Mis documentos» la columna Firmas dice cuántas van (p. ej. 2 de 3). Abre el documento y mira la pestaña Firmas: ahí aparece cada firmante con su estado.',
   },
   {
     q: 'No me llegó el código de Teams',
+    keywords: 'codigo llegar reenviar teams correo',
     a: 'Espera un minuto y toca Reenviar código (se activa 60 s después de cada envío). Si Teams no está disponible, el código llega a tu correo; la ventana te dice por dónde se envió.',
   },
   {
     q: 'Olvidé mi PIN o está bloqueado',
+    keywords: 'pin olvide bloqueado intentos funciona incorrecto mal restablecer',
     a: 'Con 5 intentos fallidos el PIN se bloquea 15 minutos. Si se bloquea 3 veces en 24 horas, queda bloqueado hasta que un administrador lo restablezca.\nSi lo olvidaste, pide a Smart Factory que lo restablezca y entra con «Primer ingreso» para crear uno nuevo.',
   },
   {
     q: '¿Qué pasa si una firma vence?',
+    keywords: 'vencer tiempo limite fecha recordatorio',
     a: 'Mientras está pendiente, el portal manda recordatorios por Teams. Si llega la fecha de vencimiento sin firmar, esa firma queda como «Vencido» y quien solicitó el documento recibe un aviso en Teams.',
   },
   {
     q: '¿Cómo verifico que una firma es auténtica?',
+    keywords: 'verificar qr escanear',
     a: 'Usa «Verificar firma» en el menú o escanea el código QR que acompaña a cada firma en el PDF. En la pantalla del documento, cada código de firma abre su página de verificación.',
   },
 ]
@@ -53,7 +73,7 @@ export const FAQS = [
 // Partes comunes (sin route): solo en el recorrido completo, al inicio.
 const COMUNES = [
   { target: t('menu'), title: 'Menú', text: 'Desde aquí cambias de pantalla. El número junto a «Por firmar» indica cuántas firmas tienes pendientes.' },
-  { target: t('encabezado'), title: 'Tu sesión', text: 'Aquí ves tu nombre y puesto. Con Salir cierras tu sesión.' },
+  { target: t('encabezado'), title: 'Tu sesión', keywords: 'salir cerrar sesion', text: 'Aquí ves tu nombre y puesto. Con Salir cierras tu sesión.' },
 ]
 
 const USUARIO = [
@@ -142,6 +162,7 @@ const ADMIN = [
     route: '/admin/users',
     target: t('usuarios-tabla'),
     title: 'Lista de usuarios',
+    keywords: 'usuarios empleados buscar',
     text: 'Las etiquetas muestran si alguien no tiene PIN, lo tiene bloqueado o no tiene firma.\n• La llave restablece el PIN.\n• El lápiz edita sus datos.',
   },
 
@@ -176,8 +197,21 @@ const ADMIN = [
   },
 
   // Auditoría
-  { route: '/admin/audit', target: t('auditoria-acciones'), title: 'Verificar y exportar', text: 'Verificar cadena comprueba que nadie alteró el registro. Exportar CSV baja lo filtrado.' },
+  { route: '/admin/audit', target: t('auditoria-acciones'), title: 'Verificar y exportar', keywords: 'auditoria exportar csv', text: 'Verificar cadena comprueba que nadie alteró el registro. Exportar CSV baja lo filtrado.' },
   { route: '/admin/audit', target: t('auditoria-filtros'), title: 'Filtros', text: 'Filtra por acción, Z del actor, ID del objeto y fechas, y toca Filtrar.' },
+  {
+    route: '/admin/otto',
+    target: t('otto-filtros'),
+    title: 'Preguntas a OTTO',
+    keywords: 'preguntas otto registro sin respuesta',
+    text: 'Lo que los usuarios le escribieron a OTTO y no supo responder. Pendientes muestra las que nadie ha revisado.',
+  },
+  {
+    route: '/admin/otto',
+    target: t('otto-tabla'),
+    title: 'Lista de preguntas',
+    text: 'Cada fila dice qué escribió el usuario, en qué pantalla estaba y qué pasó:\n• Sin respuesta: OTTO no encontró nada.\n• Ninguna sugerencia sirvió o Respuesta equivocada: el usuario lo indicó.\nSi una se repite, pide que la agreguen a las preguntas frecuentes y toca Marcar revisada.',
+  },
 ]
 
 /**

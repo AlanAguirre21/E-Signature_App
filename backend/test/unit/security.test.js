@@ -115,3 +115,17 @@ describe('misc', () => {
     expect(formatStamp(new Date('2026-12-08T17:42:00Z'))).toBe('2026-12-08 11:42 CST');
   });
 });
+
+describe('OTTO question log (personal data)', async () => {
+  const { maskPersonalData } = await import('../../src/modules/otto/routes.js');
+  it('masks a PIN or any run of 4+ digits', () => {
+    expect(maskPersonalData('mi pin es 246810 y no entra')).toBe('mi pin es [número] y no entra');
+    expect(maskPersonalData('tel 33 1234 5678')).toBe('tel [número]');
+  });
+  it('masks e-mails', () => {
+    expect(maskPersonalData('escribe a ana.lopez@zf.com')).toBe('escribe a [correo]');
+  });
+  it('keeps short numbers that are part of the question', () => {
+    expect(maskPersonalData('firmar 20 documentos con el código de 6 dígitos')).toBe('firmar 20 documentos con el código de 6 dígitos');
+  });
+});

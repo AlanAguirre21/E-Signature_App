@@ -31,6 +31,7 @@
   --nav-active-txt:  rgba(30,64,175,.95);
   --nav-icon:        rgba(71,85,105,.52);
   --nav-txt:         rgba(51,65,85,.70);
+  --heading:         #19427c; /* azul marino del logo Smart Factory; distinto del azul de enlaces/botones */
 
   --accent:        #2563eb;
   --accent-hover:  #1d4ed8;
@@ -54,6 +55,7 @@
 @theme {
   --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif;
   --color-text:        var(--txt1);
+  --color-heading:     var(--heading);
   --color-text-muted:  var(--txt2);
   --color-text-faint:  var(--txt3);
   --color-text-ghost:  var(--txt4);
@@ -76,6 +78,8 @@ body {
   color: var(--txt1);
   -webkit-font-smoothing: antialiased;
 }
+
+h1, h2 { color: var(--heading); font-weight: 700; }
 
 /* Component classes live in the components layer so Tailwind utilities (lg:hidden, w-*, …) override them. */
 @layer components {
@@ -104,7 +108,7 @@ body {
 }
 
 /* ---------------------------------------------------------------- typography (§6) */
-.page-title    { font-size: 1.4rem; font-weight: 700; color: var(--txt1); letter-spacing: -.02em; }
+.page-title    { font-size: 1.4rem; font-weight: 700; color: var(--heading); letter-spacing: -.02em; }
 .page-subtitle { font-size: .875rem; color: var(--txt3); }
 .section-title { font-size: .72rem; font-weight: 700; color: var(--txt3); text-transform: uppercase; letter-spacing: .08em; }
 .metric-value  { font-size: 1.75rem; font-weight: 700; color: var(--txt1); letter-spacing: -.02em; }
@@ -248,7 +252,7 @@ body {
 .anchor-box.draft { border: 2px solid var(--accent); background: rgba(37,99,235,.14); cursor: move; touch-action: none; }
 .anchor-label { position: absolute; left: 0; top: -20px; font-size: 11px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 1px 6px; border-radius: 6px; background: rgba(255,255,255,.92); color: var(--txt2); box-shadow: 0 1px 4px rgba(0,0,0,.08); }
 
-/* Robot asistente (public/vendor/faq-bot.js). Vive en un Shadow DOM; su contenedor es hijo de <body>. */
+/* OTTO, el robot asistente (public/vendor/faq-bot.js). Vive en un Shadow DOM; su contenedor es hijo de <body>. */
 /* Se oculta con modales y con el menú del teléfono, para no tapar su contenido. */
 body:has(.modal-overlay, [aria-modal="true"]) [data-faqbot] { display: none; }
 /* En teléfono, se sube sobre la barra fija «Firmar» de la pantalla del documento. */

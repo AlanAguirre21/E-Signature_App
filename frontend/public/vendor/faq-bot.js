@@ -1,12 +1,15 @@
 /*!
- * FaqBot — asistente de preguntas frecuentes con el robot 3D low poly.
+ * FaqBot — OTTO, el asistente de preguntas frecuentes con el robot 3D low poly.
+ * Nombre estándar en todas las apps:
+ *   🇲🇽 OTTO: Optimizador Tecnológico de Tus Operaciones
+ *   🇺🇸 OTTO: Optimized Tech Teammate for Operations
+ * El subtítulo muestra el significado en el idioma de la página (<html lang>, o la opción lang: 'es' | 'en').
  *
  * Uso:
  *   <script src="faq-bot.js"></script>
  *   <script>
  *     FaqBot.init({
- *       name: 'Asistente',
- *       greeting: '¡Hola! ¿Te ayudo con algo?',
+ *       greeting: '¡Hola! Soy OTTO. ¿Te ayudo con algo?',
  *       faqs: [
  *         { q: '¿Cuál es el horario?', a: 'De lunes a viernes, de 9:00 a 18:00.' },
  *         { q: '¿Dónde están?', a: 'En Av. Ejemplo 123.', link: { text: 'Ver mapa', url: 'https://...' } }
@@ -14,12 +17,15 @@
  *     });
  *   </script>
  *
- * Opciones: name, greeting, intro, more, faqs, contact {text,url}, position ('right'|'left'),
+ * Opciones: name ('OTTO'), lang ('es' | 'en'; por defecto el de <html lang>), subtitle, greeting, intro, more, faqs, contact {text,url}, position ('right'|'left'),
  * openOnLoad (true), openDelay (1800 ms), accent ('#1b2f5e'), eyes ('#a9d4ff').
- * Recorrido guiado: tour [{ target, title, text, route? }], tourLabels { page, full }, tourDone,
+ * Recorrido guiado: tour [{ target, title, text, route?, keywords? }], tourLabels { page, full }, tourDone,
  * navigate(route), getRoute(). Métodos: tour('page' | 'full'), endTour().
+ * Preguntas escritas (sin IA, en el navegador): search (true), synonyms [['pin','nip',...]], faqs[].keywords,
+ * searchTexts { placeholder, ... }, onUnanswered({ text, result, route, suggestions, lang }) para el registro
+ * de preguntas sin respuesta (result: 'no_match' | 'none_of_suggestions' | 'wrong_answer').
  * Necesita three.js r128 en /vendor/three.r128.min.js (constante THREE_URL).
- * Versión con las correcciones de GUIA_ASISTENTE.md (sección 7), las opciones ui, subtitle y suggest
+ * Versión con las correcciones de GUIA_OTTO.md (sección 7), las opciones ui, subtitle y suggest
  * y el recorrido guiado con velo de vidrio polarizado.
  */
 (function () {
@@ -28,10 +34,19 @@
 
   // Copia local: el servidor puede no tener salida a internet.
   var THREE_URL = '/vendor/three.r128.min.js';
+
+  // Nombre estándar del asistente y su significado en cada idioma. No cambiar por app.
+  var OTTO = {
+    name: 'OTTO',
+    es: 'Optimizador Tecnológico de Tus Operaciones',
+    en: 'Optimized Tech Teammate for Operations'
+  };
+  function idiomaPagina() { return /^en(-|$)/i.test(document.documentElement.lang || '') ? 'en' : 'es'; }
   var DEFAULTS = {
-    name: 'Asistente',
-    greeting: '¡Hola! Soy tu asistente. ¿Tienes alguna duda?',
-    subtitle: 'En línea · Preguntas frecuentes',
+    name: OTTO.name,
+    lang: null,       // null = idioma de <html lang>
+    subtitle: null,   // null = significado de OTTO en ese idioma
+    greeting: '¡Hola! Soy OTTO. ¿Tienes alguna duda?',
     intro: 'Elige una pregunta:',
     more: '¿Te ayudo con algo más?',
     suggest: 3,
@@ -47,7 +62,11 @@
     tourLabels: { page: 'Explícame esta pantalla', full: 'Recorrido por toda la app' },
     tourDone: '¡Listo! Ese fue el recorrido. Si algo no quedó claro, pregúntame.',
     navigate: null,
-    getRoute: null
+    getRoute: null,
+    search: true,
+    synonyms: [],
+    searchTexts: null,
+    onUnanswered: null
   };
 
   // Brújula del chip de recorrido (SVG fijo, sin datos del usuario).
@@ -85,7 +104,7 @@
     'header i{width:8px;height:8px;border-radius:50%;background:#2fae6b;box-shadow:0 0 0 3px rgba(47,174,107,.18)}',
     '.x{margin-left:auto;width:32px;height:32px;border:0;border-radius:8px;background:none;color:#fff;font:20px/1 system-ui,sans-serif;cursor:pointer;opacity:.85}',
     '.x:hover{background:rgba(255,255,255,.18);opacity:1}',
-    '.cuerpo{overflow-y:auto;overscroll-behavior:contain;min-height:0}',
+    '.cuerpo{position:relative;overflow-y:auto;overscroll-behavior:contain;min-height:0}',
     '.log{padding:12px 14px 4px;display:flex;flex-direction:column;gap:8px}',
     '.msg{max-width:88%;padding:8px 11px;border-radius:12px;white-space:pre-line;overflow-wrap:anywhere;animation:in .2s ease-out}',
     '@keyframes in{from{opacity:0;transform:translateY(4px)}}',
@@ -131,6 +150,15 @@
     '.ring{position:fixed;left:0;top:0;z-index:2147482995;box-sizing:border-box;pointer-events:none;border-radius:16px;border:1.5px solid rgba(255,255,255,.9);box-shadow:0 0 0 4px color-mix(in srgb,var(--ui) 28%,transparent),0 0 28px color-mix(in srgb,var(--ui) 45%,transparent);animation:halo 2.4s ease-in-out infinite}',
     '.ring.solo{animation:none;box-shadow:0 0 0 4px color-mix(in srgb,var(--ui) 28%,transparent),0 0 0 200vmax rgba(27,37,55,.4)}',
     '@keyframes halo{50%{box-shadow:0 0 0 7px color-mix(in srgb,var(--ui) 15%,transparent),0 0 38px color-mix(in srgb,var(--ui) 55%,transparent)}}',
+    // ---- pregunta escrita ----
+    '.pregunta{display:flex;gap:6px;padding:8px 10px 10px;border-top:1px solid var(--line);flex:none}',
+    '.pregunta[hidden]{display:none}',
+    '.pregunta input{flex:1;min-width:0;box-sizing:border-box;height:38px;padding:0 11px;font:inherit;color:#14213d;background:var(--soft);border:1px solid var(--line);border-radius:10px;outline:none}',
+    '.pregunta input:focus{border-color:var(--ui);background:#fff;box-shadow:0 0 0 3px color-mix(in srgb,var(--ui) 18%,transparent)}',
+    '.enviar{flex:none;width:38px;height:38px;border:0;border-radius:10px;background:var(--ui);color:#fff;cursor:pointer;display:grid;place-items:center}',
+    '.enviar:disabled{opacity:.45;cursor:default}',
+    '.fuente{display:block;font-size:12px;font-weight:600;color:#5b6b8c;margin-bottom:3px}',
+    '@media (max-width:480px){.pregunta input{font-size:16px}}',
     '@media (prefers-reduced-motion:reduce){.bubble,.msg{animation:none}.typing span{animation:none;opacity:.6}.ring{animation:none}.veil,.dots i{transition:none}}'
   ].join('');
 
@@ -426,6 +454,249 @@
     return api;
   }
 
+  // ---------------- búsqueda por texto: sin IA, todo en el navegador ----------------
+  // El usuario escribe su duda y OTTO busca la pregunta frecuente o el paso del recorrido que mejor
+  // coincide: sin acentos ni mayúsculas, con raíces de palabras (firmo = firmar = firmas), tolerancia a
+  // errores de dedo (codgo → código) y sinónimos (nip = pin). Las respuestas son siempre el texto escrito.
+
+  var TEXTOS = {
+    es: {
+      placeholder: 'Escribe tu duda…', send: 'Enviar pregunta',
+      didYouMean: '¿Te refieres a alguna de estas?',
+      noMatch: 'Todavía no tengo respuesta para eso.', noted: ' Ya lo anoté para que la agreguen.',
+      tryList: 'Mientras, revisa si alguna de estas te sirve:',
+      none: 'Ninguna de estas', wrong: 'Esa no era mi pregunta',
+      thanks: 'Gracias, lo anoto para mejorar.', thanksNoLog: 'Entendido.',
+      showMe: 'Muéstrame: ', showLead: 'Eso te lo puedo mostrar en pantalla:', about: 'Sobre: '
+    },
+    en: {
+      placeholder: 'Type your question…', send: 'Send question',
+      didYouMean: 'Did you mean one of these?',
+      noMatch: "I don't have an answer for that yet.", noted: " I've noted it so it can be added.",
+      tryList: 'Meanwhile, see if one of these helps:',
+      none: 'None of these', wrong: 'That was not my question',
+      thanks: "Thanks, I've noted it.", thanksNoLog: 'Got it.',
+      showMe: 'Show me: ', showLead: 'I can show you that on screen:', about: 'About: '
+    }
+  };
+
+  // Palabras que no ayudan a distinguir una pregunta de otra.
+  var VACIAS = {};
+  ('a al algo como con cual cuales cuando de del el ella ellos en es esa ese eso esta este esto estas estos fue ha hay la las le les lo los me mi mis muy ni nos o para pero por porque que puedo pueda puede puedes podria quiero quisiera necesito tengo debo deberia se si sin sobre su sus te ti tu tus un una uno unos unas usted y yo otro otros otra otras ' +
+   'desde hasta algo nada alguien donde adonde veo ver estan queda encuentra hago hacer hace hacerle hacerlo pasos manera forma proceso modo hola favor gracias oye otto ayuda ayudame help dime explicame ' +
+   'where see view find an and are can could do does did didn dont doesn for from get got have how i if in is it me my of on or please should the this that to what when which with would you your hi hello thanks not t s').split(' ').forEach(function (w) { VACIAS[w] = 1; });
+
+  // Sinónimos de uso general (el primero de cada grupo es el que cuenta). Cada app agrega los suyos.
+  // Incluye formas conjugadas que la raíz no une (pido / pedir) y el inglés más común.
+  var SINONIMOS_BASE = [
+    ['firma', 'firmar', 'sign', 'signature', 'signatures', 'signing', 'signed', 'rubrica', 'autografo'],
+    ['documento', 'document', 'documents', 'archivo', 'file', 'files', 'doc', 'formato', 'formatos'],
+    ['codigo', 'code', 'otp', 'token'],
+    ['contrasena', 'password', 'pass'],
+    ['subir', 'subo', 'sube', 'cargar', 'cargo', 'upload', 'adjuntar', 'attach'],
+    ['buscar', 'busco', 'search', 'encontrar', 'encuentro', 'find', 'localizar'],
+    ['eliminar', 'elimino', 'borrar', 'borro', 'delete', 'remove', 'quitar', 'quito'],
+    ['cambiar', 'cambio', 'change', 'modificar', 'modifico', 'editar', 'edito', 'edit', 'actualizar', 'actualizo', 'update'],
+    ['olvide', 'olvido', 'olvidaste', 'forgot', 'forget', 'perdi', 'lost', 'acuerdo', 'recuerdo', 'remember'],
+    ['error', 'falla', 'fallo', 'problema', 'issue', 'problem', 'bug', 'equivoque', 'equivoco', 'equivocado', 'mal', 'wrong', 'incorrecto', 'incorrecta'],
+    ['soporte', 'support'],
+    ['no', 'nunca', 'never', 'tampoco'],
+    ['reenviar', 'reenvio', 'reenvia', 'resend', 'volver a enviar', 'send again'],
+    ['varios', 'varias', 'multiple', 'muchos', 'muchas', 'masiva', 'masivo', 'lote', 'bulk', 'juntos', 'juntas', 'several', 'many', 'batch'],
+    ['guardar', 'guardo', 'save', 'store'],
+    ['solicitar', 'solicito', 'pedir', 'pido', 'pida', 'piden', 'request', 'ask'],
+    ['verificar', 'verifico', 'verify', 'validar', 'valido', 'validate', 'comprobar', 'compruebo', 'check', 'autentica', 'autentico', 'authentic', 'original', 'legitima', 'falsa', 'fake', 'real', 'genuine', 'valid', 'valida'],
+    ['vencer', 'vence', 'vencio', 'vencida', 'vencido', 'vencimiento', 'caducar', 'caduca', 'caduco', 'caducada', 'expirar', 'expira', 'expiro', 'expirada', 'expire', 'expired', 'plazo'],
+    ['quien', 'quienes', 'who'],
+    ['llegar', 'llega', 'llego', 'recibo', 'recibir', 'recibi', 'receive', 'received', 'arrive', 'arrived'],
+    ['salir', 'salgo', 'logout', 'cerrar sesion', 'cierro sesion', 'log out', 'sign out'],
+    ['exportar', 'exporto', 'export', 'descargar', 'descargo', 'download', 'bajar'],
+    ['usuario', 'usuarios', 'user', 'users', 'empleado', 'empleados'],
+    ['dibujar', 'dibujo', 'draw', 'trazar'],
+    ['foto', 'photo', 'imagen', 'image', 'picture'],
+    ['etiqueta', 'etiquetas', 'tag', 'tags', 'marcador', 'placeholder'],
+    ['lugar', 'posicion', 'ubicacion', 'place', 'placement', 'location', 'position'],
+    ['colocar', 'coloco', 'poner', 'pongo', 'pone', 'put'],
+    ['enviar', 'envio', 'envie', 'mandar', 'mando', 'send', 'sent'],
+    ['celular', 'movil', 'telefono', 'phone', 'mobile', 'cel'],
+    ['bloqueado', 'bloqueada', 'bloqueo', 'bloquearon', 'locked', 'blocked']
+  ];
+
+  // Terminaciones comunes en español e inglés, de la más larga a la más corta.
+  var SUFIJOS = ['amientos', 'imientos', 'amiento', 'imiento', 'aciones', 'iciones', 'uciones', 'adoras', 'adores', 'aremos', 'iremos',
+    'acion', 'icion', 'ucion', 'mente', 'iendo', 'ieron', 'adora', 'ador', 'ando', 'aste', 'iste', 'aron', 'aban', 'ados', 'adas',
+    'idos', 'idas', 'ing', 'ado', 'ada', 'ido', 'ida', 'aba', 'ar', 'er', 'ir', 'as', 'es', 'os', 'an', 'en', 'ed', 'ly', 'o', 'a', 'e', 's'];
+
+  function normalizar(s) {
+    return String(s == null ? '' : s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9]+/g, ' ').trim();
+  }
+  function raiz(w) {
+    if (w.length < 4 || /^\d+$/.test(w)) return w;
+    for (var i = 0; i < SUFIJOS.length; i++) {
+      var s = SUFIJOS[i];
+      if (w.length - s.length >= 3 && w.slice(-s.length) === s) return w.slice(0, -s.length);
+    }
+    return w;
+  }
+  // Distancia de edición (con transposición), cortando en cuanto supera el máximo.
+  function distancia(a, b, max) {
+    if (Math.abs(a.length - b.length) > max) return max + 1;
+    var prev2 = null, prev = [], cur, i, j;
+    for (j = 0; j <= b.length; j++) prev[j] = j;
+    for (i = 1; i <= a.length; i++) {
+      cur = [i]; var minFila = i;
+      for (j = 1; j <= b.length; j++) {
+        var c = a[i - 1] === b[j - 1] ? 0 : 1;
+        cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + c);
+        if (prev2 && i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) cur[j] = Math.min(cur[j], prev2[j - 2] + 1);
+        if (cur[j] < minFila) minFila = cur[j];
+      }
+      if (minFila > max) return max + 1;
+      prev2 = prev; prev = cur;
+    }
+    return prev[b.length];
+  }
+  // Datos personales que no deben guardarse en el registro de preguntas (por si alguien escribe su PIN).
+  function enmascarar(t) {
+    return String(t).replace(/[^\s@]+@[^\s@]+/g, '[correo]').replace(/\d[\d\s.-]{2,}\d/g, function (m) {
+      return m.replace(/\D/g, '').length >= 4 ? '[número]' : m;
+    });
+  }
+
+  /**
+   * faqs: [{ q, a, keywords? }]. pasos: [{ title, text }]. sinonimos: [['pin', 'nip', ...], ...].
+   * buscar(texto) → { faqs: [{ i, score, cob }], pasos: [...], intencionMostrar }, de mayor a menor.
+   * cob (cobertura) = qué parte de lo escrito encontró en esa entrada (0 a 1).
+   */
+  function crearBuscador(faqs, pasos, sinonimos) {
+    var mapa = {}, frases = [], conocidas = {};
+    (sinonimos || []).concat(SINONIMOS_BASE).forEach(function (g) {
+      if (!g || !g.length) return;
+      var canon = normalizar(g[0]);
+      g.forEach(function (w) {
+        var n = normalizar(w);
+        if (!n) return;
+        if (n.indexOf(' ') >= 0) frases.push([n, canon]);
+        else if (!mapa[n]) mapa[n] = canon;
+        n.split(' ').forEach(function (p) { conocidas[p] = 1; });
+      });
+    });
+    frases.sort(function (a, b) { return b[0].length - a[0].length; });
+    var listaConocidas = [];
+
+    function palabras(texto) {
+      var t = ' ' + normalizar(texto) + ' ';
+      frases.forEach(function (f) { t = t.split(' ' + f[0] + ' ').join(' ' + f[1] + ' '); });
+      return t.trim().split(/\s+/).filter(Boolean);
+    }
+    function corregir(w) {
+      if (conocidas[w] || w.length < 5 || /\d/.test(w)) return null;
+      var max = w.length <= 5 ? 1 : 2, mejor = null, dMejor = max + 1;
+      for (var i = 0; i < listaConocidas.length; i++) {
+        var k = listaConocidas[i];
+        if (k.length < 4) continue;
+        var d = distancia(w, k, max);
+        if (d < dMejor) { dMejor = d; mejor = k; if (d === 1) break; }
+      }
+      return mejor;
+    }
+    // Lista de { r: raíz, p: peso } sin palabras vacías. Con `fuzzy`, corrige palabras desconocidas.
+    function terminos(texto, fuzzy) {
+      var out = {};
+      palabras(texto).forEach(function (w) {
+        if (VACIAS[w]) return;
+        var p = 1;
+        if (fuzzy && !conocidas[w] && !mapa[w] && !df[raiz(w)]) { var c = corregir(w); if (c) { w = c; p = .8; } }
+        w = mapa[w] || w;
+        if (VACIAS[w]) return;
+        var r = raiz(w);
+        // Raíz desconocida: se acepta una conocida que comparta el inicio (envio → envi de enviar).
+        if (fuzzy && !df[r] && r.length >= 4) {
+          var pref = Object.keys(df).filter(function (k) {
+            return Math.abs(k.length - r.length) <= 2 && Math.min(k.length, r.length) >= 4 && (k.indexOf(r) === 0 || r.indexOf(k) === 0);
+          })[0];
+          if (pref) { r = pref; p = Math.min(p, .9); }
+        }
+        if (!out[r] || out[r] < p) out[r] = p;
+      });
+      return out;
+    }
+
+    // Índice: cada entrada guarda el peso más alto con que aparece cada raíz (pregunta y claves pesan más).
+    var docs = [];
+    function indexar(tipo, i, campos) {
+      var d = { tipo: tipo, i: i, t: {}, q: terminos(campos[0][0], false) }; // q: términos de la pregunta o título
+      campos.forEach(function (c) {
+        palabras(c[0]).forEach(function (w) { conocidas[w] = 1; });
+        var ts = terminos(c[0], false);
+        Object.keys(ts).forEach(function (r) { if (!d.t[r] || d.t[r] < c[1]) d.t[r] = c[1]; });
+      });
+      docs.push(d);
+    }
+    (faqs || []).forEach(function (f, i) {
+      var kw = Array.isArray(f.keywords) ? f.keywords.join(' ') : (f.keywords || '');
+      indexar('faq', i, [[f.q, 3], [kw, 3], [f.a, 1]]);
+    });
+    (pasos || []).forEach(function (s, i) { indexar('paso', i, [[s.title, 3], [s.keywords || '', 3], [s.text, 1]]); });
+    listaConocidas = Object.keys(conocidas);
+
+    var df = {}, N = docs.length || 1;
+    docs.forEach(function (d) { Object.keys(d.t).forEach(function (r) { df[r] = (df[r] || 0) + 1; }); });
+    // Palabras que no aparecen en ninguna entrada pesan menos: bajan la confianza sin borrar lo que sí coincide.
+    function idf(r) { var n = df[r] || 0; return Math.log(1 + (N - n + .5) / (n + .5)) * (n ? 1 : .45); }
+
+    var MOSTRAR = /\b(donde|where|muestrame|muestra|ensename|ensenar|show|ubico|ubicar|encuentro|veo|see)\b/;
+
+    function buscar(texto) {
+      var q = terminos(texto, true), total = 0;
+      Object.keys(q).forEach(function (r) { total += idf(r) * q[r]; });
+      var res = { faqs: [], pasos: [], intencionMostrar: MOSTRAR.test(normalizar(texto)) };
+      if (!total) return res;
+      docs.forEach(function (d) {
+        var score = 0, cob = 0;
+        Object.keys(q).forEach(function (r) {
+          if (!d.t[r]) return;
+          var v = idf(r) * q[r];
+          score += v * d.t[r] / 3; cob += v;
+        });
+        // rel: qué tanto de lo escrito aparece en la pregunta o sus claves (no solo en el texto de la respuesta).
+        // jac: parecido entre lo escrito y la pregunta misma (1 = escribió esa pregunta con otras palabras).
+        var qk = Object.keys(d.q), comunes = qk.filter(function (r) { return q[r]; }).length;
+        var jac = comunes / (qk.length + Object.keys(q).length - comunes || 1);
+        if (score > 0) (d.tipo === 'faq' ? res.faqs : res.pasos).push({ i: d.i, score: score, cob: cob / total, rel: score / total, jac: jac });
+      });
+      var orden = function (a, b) { return b.score - a.score || b.jac - a.jac || b.cob - a.cob; };
+      res.faqs.sort(orden); res.pasos.sort(orden);
+      return res;
+    }
+
+    /**
+     * Decide qué hacer con lo escrito:
+     *   { tipo: 'respuesta', faq }           — una pregunta clara
+     *   { tipo: 'sugerencias', faqs: [..] }  — varias posibles
+     *   { tipo: 'nada' }
+     * y aparte `paso`: el paso del recorrido que se puede mostrar en pantalla, si hay uno bueno.
+     */
+    function decidir(texto) {
+      var r = buscar(texto), f1 = r.faqs[0], f2 = r.faqs[1], p1 = r.pasos[0];
+      var out = { tipo: 'nada', faqs: [], paso: null };
+      // Si lo escrito es justo una de las preguntas (mismas palabras clave), se responde aunque otras se parezcan.
+      var exacta = r.faqs.filter(function (f) { return f.jac >= .99 && f.cob >= .99; });
+      if (exacta.length === 1) { out.tipo = 'respuesta'; out.faq = exacta[0].i; }
+      else if (f1 && f1.cob >= .6 && f1.rel >= .5 && (!f2 || f2.score <= f1.score * .72)) { out.tipo = 'respuesta'; out.faq = f1.i; }
+      else if (f1 && f1.cob >= .34 && f1.rel >= .4) {
+        out.tipo = 'sugerencias';
+        out.faqs = r.faqs.filter(function (f) { return f.score >= f1.score * .5 && f.cob >= .25; }).slice(0, 3).map(function (f) { return f.i; });
+      }
+      var minPaso = r.intencionMostrar ? .45 : .7;
+      if (p1 && p1.cob >= minPaso && p1.rel >= .4 && (!f1 || r.intencionMostrar || p1.score >= f1.score * .9)) out.paso = p1.i;
+      return out;
+    }
+
+    return { buscar: buscar, decidir: decidir, terminos: terminos };
+  }
+
   // ---------------- widget ----------------
   var instance = null;
 
@@ -433,6 +704,8 @@
     if (instance) instance.destroy();
     var cfg = Object.assign({}, DEFAULTS, options || {});
     cfg.tourLabels = Object.assign({}, DEFAULTS.tourLabels, options && options.tourLabels);
+    if (cfg.lang !== 'en' && cfg.lang !== 'es') cfg.lang = idiomaPagina();
+    if (!cfg.subtitle) cfg.subtitle = OTTO[cfg.lang];
     var faqs = (cfg.faqs || []).filter(function (f) { return f && f.q && f.a; });
 
     var host = document.createElement('div');
@@ -460,6 +733,16 @@
     var opts = el('div', 'opts');
     var cuerpo = el('div', 'cuerpo'); cuerpo.appendChild(log); cuerpo.appendChild(opts);
     bubble.appendChild(header); bubble.appendChild(cuerpo);
+
+    // Caja para escribir la duda (búsqueda en las preguntas frecuentes y el recorrido; sin IA).
+    var T = Object.assign({}, TEXTOS[cfg.lang], cfg.searchTexts || {});
+    var forma = el('form', 'pregunta'); forma.hidden = !(cfg.search && faqs.length);
+    var entrada = el('input'); entrada.type = 'text'; entrada.maxLength = 200; entrada.placeholder = T.placeholder;
+    entrada.setAttribute('aria-label', T.placeholder); entrada.autocomplete = 'off'; entrada.setAttribute('enterkeyhint', 'send');
+    var enviar = el('button', 'enviar'); enviar.type = 'submit'; enviar.setAttribute('aria-label', T.send); enviar.title = T.send;
+    enviar.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+    forma.appendChild(entrada); forma.appendChild(enviar);
+    bubble.appendChild(forma);
 
     // Tarjeta del paso del recorrido (ocupa el lugar del chat mientras dura).
     var paso = el('div', 'paso'); paso.hidden = true;
@@ -511,10 +794,19 @@
       b.addEventListener('click', function () { startTour(mode); });
       opts.appendChild(b);
     }
-    function showOptions(label, skip, todas) {
-      ultimas = [label, skip, todas];
+    function extraChip(x) {
+      var b = el('button', 'chip' + (x.cls ? ' ' + x.cls : '')); b.type = 'button';
+      if (x.icono) b.innerHTML = x.icono;
+      b.appendChild(el('span', null, x.text));
+      b.addEventListener('click', x.fn);
+      opts.appendChild(b);
+    }
+    // extras: { antes: [{ text, fn, cls?, icono? }], despues: [...] } — botones de la respuesta escrita.
+    function showOptions(label, skip, todas, extras) {
+      ultimas = [label, skip, todas, extras];
       opts.innerHTML = '';
       opts.appendChild(el('p', 'lbl', label));
+      ((extras && extras.antes) || []).forEach(extraChip);
       // El recorrido va primero: "esta pantalla" solo si la página actual tiene pasos.
       if (stepsFor('page').length) tourChip('page', cfg.tourLabels.page);
       if (stepsFor('full').length > stepsFor('page').length) tourChip('full', cfg.tourLabels.full);
@@ -534,31 +826,109 @@
         v.addEventListener('click', function () { showOptions(cfg.intro, skip, true); scroll(); });
         opts.appendChild(v);
       }
+      ((extras && extras.despues) || []).forEach(extraChip);
       if (cfg.contact && cfg.contact.url) {
         var c = el('a', 'chip alt', cfg.contact.text || 'Hablar con una persona');
         c.href = cfg.contact.url; c.target = '_blank'; c.rel = 'noopener';
         opts.appendChild(c);
       }
     }
-    function ask(i) {
-      if (busy) return;
-      busy = true;
-      var f = faqs[i];
-      say(f.q, 'user');
-      opts.innerHTML = '';
+    // Puntos de "escribiendo" mientras el robot piensa; luego corre fn.
+    function escribiendo(wait, fn) {
       var typing = el('div', 'msg bot typing'); typing.setAttribute('aria-label', 'Escribiendo');
       typing.appendChild(el('span')); typing.appendChild(el('span')); typing.appendChild(el('span'));
       log.appendChild(typing); scroll();
-      var wait = reduce ? 400 : 900 + Math.min(900, f.a.length * 6);
       R('think', wait / 1000 + .2);
-      later(function () {
-        typing.remove();
-        say(f.a, 'bot', f.link);
-        R('idle'); R('happy', 1.4); R('jump');
-        showOptions(cfg.more, i);
-        busy = false;
-      }, wait);
+      later(function () { typing.remove(); fn(); busy = false; }, wait);
     }
+    // escrito: lo que tecleó el usuario, si la pregunta vino de la caja de texto.
+    function ask(i, escrito, extras) {
+      if (busy) return;
+      busy = true;
+      var f = faqs[i];
+      if (escrito == null) say(f.q, 'user');
+      opts.innerHTML = '';
+      escribiendo(reduce ? 400 : 900 + Math.min(900, f.a.length * 6), function () {
+        var m = say(f.a, 'bot', f.link);
+        if (escrito != null) m.insertBefore(el('span', 'fuente', T.about + f.q), m.firstChild);
+        R('idle'); R('happy', 1.4); R('jump');
+        showOptions(cfg.more, i, false, extras);
+        // Se ve el inicio de la respuesta, no el final de la lista de botones.
+        cuerpo.scrollTop = Math.max(0, m.offsetTop - 44);
+      });
+    }
+
+    // ---------------- pregunta escrita ----------------
+    var buscador = null;
+    function pasosMostrables() {
+      var aqui = rutaActual();
+      return tourSteps.filter(function (s) { return s.route == null || cfg.navigate || norm(s.route) === aqui; });
+    }
+    function registrar(texto, resultado, sugeridas) {
+      if (typeof cfg.onUnanswered !== 'function') return;
+      try {
+        cfg.onUnanswered({
+          text: enmascarar(texto).slice(0, 200), result: resultado, route: rutaActual(), lang: cfg.lang,
+          suggestions: (sugeridas || []).map(function (i) { return faqs[i] && faqs[i].q; }).filter(Boolean)
+        });
+      } catch (e) { /* el registro nunca debe romper el chat */ }
+    }
+    // Tras "Ninguna de estas" o "Esa no era mi pregunta": anota y muestra todas las preguntas.
+    function noEra(texto, resultado, sugeridas, boton) {
+      if (busy) return;
+      say(boton, 'user');
+      registrar(texto, resultado, sugeridas);
+      say(typeof cfg.onUnanswered === 'function' ? T.thanks : T.thanksNoLog, 'bot');
+      showOptions(cfg.intro, null, true);
+      scroll();
+    }
+    function preguntar(texto) {
+      texto = String(texto || '').replace(/\s+/g, ' ').trim().slice(0, 200);
+      if (!texto || busy || tourSt) return;
+      if (!buscador) buscador = crearBuscador(faqs, pasosMostrables(), cfg.synonyms);
+      var pasos = pasosMostrables();
+      var d = buscador.decidir(texto);
+      var paso = d.paso != null ? pasos[d.paso] : null;
+      var mostrar = paso ? [{
+        text: T.showMe + (paso.title || ''), cls: 'tour', icono: ICONO_TOUR,
+        fn: function () { startTour('one', [paso]); }
+      }] : [];
+      say(texto, 'user');
+      entrada.value = '';
+      if (d.tipo === 'respuesta') {
+        ask(d.faq, texto, { antes: mostrar, despues: [{ text: T.wrong, cls: 'alt', fn: function () { noEra(texto, 'wrong_answer', [d.faq], T.wrong); } }] });
+        return;
+      }
+      busy = true;
+      opts.innerHTML = '';
+      escribiendo(reduce ? 300 : 700, function () {
+        if (d.tipo === 'sugerencias') {
+          say(T.didYouMean, 'bot');
+          opts.innerHTML = '';
+          opts.appendChild(el('p', 'lbl', T.didYouMean));
+          mostrar.forEach(extraChip);
+          d.faqs.forEach(function (i) {
+            var b = el('button', 'chip', faqs[i].q); b.type = 'button';
+            b.addEventListener('click', function () { ask(i); });
+            opts.appendChild(b);
+          });
+          extraChip({ text: T.none, cls: 'alt', fn: function () { noEra(texto, 'none_of_suggestions', d.faqs, T.none); } });
+          ultimas = null;
+          R('idle');
+        } else if (paso) {
+          say(T.showLead, 'bot');
+          showOptions(cfg.more, null, false, { antes: mostrar });
+          R('idle');
+        } else {
+          registrar(texto, 'no_match', []);
+          say(T.noMatch + (typeof cfg.onUnanswered === 'function' ? T.noted : '') + ' ' + T.tryList, 'bot');
+          showOptions(cfg.intro, null, true);
+          R('idle');
+        }
+        scroll();
+      });
+    }
+    forma.addEventListener('submit', function (e) { e.preventDefault(); preguntar(entrada.value); });
     function open() {
       if (!bubble.hidden) return;
       bubble.hidden = false;
@@ -691,7 +1061,7 @@
       if (i >= st.steps.length) { endTour(true); return; }
       st.i = i; st.lado = false;
       var s = st.steps[i], tok = ++st.tok;
-      titSub.textContent = 'Paso ' + (i + 1) + ' de ' + st.steps.length;
+      titSub.textContent = st.steps.length > 1 ? 'Paso ' + (i + 1) + ' de ' + st.steps.length : (cfg.subtitle || '');
       pTit.textContent = s.title || ''; pTit.hidden = !s.title;
       pTxt.textContent = s.text || ''; pTxt.hidden = !s.text;
       pDots.innerHTML = '';
@@ -740,21 +1110,22 @@
       document.removeEventListener('keydown', teclas, true);
     }
 
-    function startTour(mode) {
+    // mode 'one' + lista: muestra solo esos pasos (la respuesta «Muéstrame» de una pregunta escrita).
+    function startTour(mode, lista) {
       if (busy) return;
-      mode = mode === 'full' ? 'full' : 'page';
-      var steps = stepsFor(mode);
+      mode = mode === 'full' || mode === 'one' ? mode : 'page';
+      var steps = mode === 'one' ? (lista || []) : stepsFor(mode);
       if (!steps.length) {
         open();
         say('Esta pantalla todavía no tiene recorrido.' + (stepsFor('full').length ? ' Prueba con «' + cfg.tourLabels.full + '».' : ''), 'bot');
         return;
       }
       if (tourSt) { soltar(tourSt); tourSt = null; }
-      tourSt = { steps: steps, i: -1, tok: 0, el: null, cur: null, raf: 0, ro: null, pad: PAD, lado: false };
+      tourSt = { mode: mode, steps: steps, i: -1, tok: 0, el: null, cur: null, raf: 0, ro: null, pad: PAD, lado: false };
       bubble.hidden = false;
       botBtn.setAttribute('aria-expanded', 'true');
-      cuerpo.hidden = true; paso.hidden = false;
-      titNombre.textContent = mode === 'full' ? 'Recorrido por la app' : 'Recorrido de esta pantalla';
+      cuerpo.hidden = true; forma.hidden = true; paso.hidden = false;
+      titNombre.textContent = mode === 'full' ? 'Recorrido por la app' : mode === 'one' ? cfg.name : 'Recorrido de esta pantalla';
       if (!titSub.isConnected) tit.appendChild(titSub);
       veil.hidden = false; void veil.offsetWidth; veil.classList.add('on');
       R('setQuiet', true); R('wave');
@@ -772,12 +1143,12 @@
       veil.classList.remove('on'); ring.hidden = true;
       later(function () { if (!tourSt) { veil.hidden = true; veil.style.clipPath = ''; veil.style.background = ''; } }, reduce ? 0 : 320);
       wrap.classList.toggle('left', ladoBase);
-      paso.hidden = true; cuerpo.hidden = false;
+      paso.hidden = true; cuerpo.hidden = false; forma.hidden = !(cfg.search && faqs.length);
       titNombre.textContent = cfg.name;
       titSub.textContent = cfg.subtitle || '';
       if (!cfg.subtitle) titSub.remove();
       if (!started) { started = true; say(cfg.greeting, 'bot'); }
-      if (done) { R('celebrate'); say(cfg.tourDone, 'bot'); } else R('idle');
+      if (done && st.mode !== 'one') { R('celebrate'); say(cfg.tourDone, 'bot'); } else R(done ? 'happy' : 'idle', 1.2);
       showOptions(done ? cfg.more : cfg.intro);
       scroll();
     }
@@ -825,7 +1196,7 @@
     return instance;
   }
 
-  window.FaqBot = { init: init };
+  window.FaqBot = { init: init, OTTO: OTTO, crearBuscador: crearBuscador, enmascarar: enmascarar };
   if (window.FAQBOT_CONFIG) {
     if (document.body) init(window.FAQBOT_CONFIG);
     else document.addEventListener('DOMContentLoaded', function () { init(window.FAQBOT_CONFIG); });

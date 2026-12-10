@@ -19,6 +19,7 @@ const CatalogsPage = lazy(() => import('./features/admin/CatalogsPage.jsx'))
 const AppsPage = lazy(() => import('./features/admin/AppsPage.jsx'))
 const DeletionsPage = lazy(() => import('./features/admin/DeletionsPage.jsx'))
 const AuditPage = lazy(() => import('./features/admin/AuditPage.jsx'))
+const OttoQuestionsPage = lazy(() => import('./features/admin/OttoQuestionsPage.jsx'))
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { refetchOnWindowFocus: true, staleTime: 15_000 } },
@@ -49,6 +50,7 @@ export default function App() {
                     <Route path="apps" element={<AppsPage />} />
                     <Route path="deletions" element={<DeletionsPage />} />
                     <Route path="audit" element={<AuditPage />} />
+                    <Route path="otto" element={<OttoQuestionsPage />} />
                   </Route>
                   <Route path="*" element={<Navigate to="/" replace />} />
                 </Route>
