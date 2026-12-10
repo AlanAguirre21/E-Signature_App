@@ -31,6 +31,7 @@ export default function InboxPage() {
   return (
     <>
       <PageHeader
+        tour="porfirmar"
         title="Por firmar"
         subtitle={inbox.data ? `${inbox.data.count} firma(s) pendiente(s)` : 'Documentos que esperan tu firma'}
         actions={
@@ -50,7 +51,7 @@ export default function InboxPage() {
       )}
 
       <Card className="!p-0">
-        <div className="flex flex-wrap items-center gap-3 border-b border-border px-4 py-3">
+        <div className="flex flex-wrap items-center gap-3 border-b border-border px-4 py-3" data-tour="porfirmar-buscar">
           <label className="flex items-center gap-2 text-sm text-text-muted">
             <input
               type="checkbox"
@@ -76,7 +77,7 @@ export default function InboxPage() {
           </EmptyState>
         )}
 
-        <ul className="divide-y divide-[var(--divider)]">
+        <ul className="divide-y divide-[var(--divider)]" data-tour="porfirmar-lista">
           {items.map((i) => {
             const expiresSoon = i.document.expiresAt && new Date(i.document.expiresAt) - Date.now() < 2 * 86400_000
             return (

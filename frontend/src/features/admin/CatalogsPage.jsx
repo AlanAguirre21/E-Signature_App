@@ -41,7 +41,7 @@ export default function CatalogsPage() {
   return (
     <>
       <PageHeader title="Catálogos" subtitle="Tipos de documento, áreas, puestos y ajustes" />
-      <div className="mb-4">
+      <div className="mb-4" data-tour="catalogos-pestanas">
         <Tabs
           value={tab}
           onChange={setTab}

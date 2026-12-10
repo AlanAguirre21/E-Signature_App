@@ -186,7 +186,7 @@ export default function ProfilePage() {
       )}
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
         <div className="space-y-5">
-          <Card>
+          <Card data-tour="perfil-datos">
             <p className="section-title mb-3">Mis datos</p>
             <Dl
               items={[
@@ -201,7 +201,7 @@ export default function ProfilePage() {
             />
             <p className="mt-3 text-xs text-text-faint">¿Algún dato es incorrecto? Pide a Smart Factory que lo actualice.</p>
           </Card>
-          <Card>
+          <Card data-tour="perfil-roles">
             <p className="section-title mb-3">Roles de firma que tengo</p>
             {user.rolesHeld.length ? (
               <ul className="flex flex-wrap gap-2">
@@ -218,7 +218,7 @@ export default function ProfilePage() {
               <p className="text-sm text-text-faint">No tienes roles asignados. Aún puedes firmar como solicitante o jefe directo.</p>
             )}
           </Card>
-          <Card>
+          <Card data-tour="perfil-seguridad">
             <p className="section-title mb-3">Seguridad</p>
             {user.systemAccount ? (
               <p className="text-sm text-text-faint">Cuenta protegida del sistema: el PIN se administra solo desde la configuración del servidor.</p>
@@ -228,7 +228,7 @@ export default function ProfilePage() {
           </Card>
         </div>
 
-        <Card className="space-y-4">
+        <Card className="space-y-4" data-tour="perfil-firma">
           <p className="section-title">Mi firma</p>
           {user.hasSignature && (
             <div className="rounded-xl border border-border bg-white p-4">

@@ -22,6 +22,7 @@ export default function AuditPage() {
   return (
     <>
       <PageHeader
+        tour="auditoria"
         title="Auditoría"
         subtitle="Registro de solo inserción con cadena de hashes"
         actions={
@@ -48,6 +49,7 @@ export default function AuditPage() {
       <ErrorBox error={verify.error} className="mb-4" />
       <Card className="!p-0">
         <form
+          data-tour="auditoria-filtros"
           className="grid gap-3 border-b border-border p-4 sm:grid-cols-2 lg:grid-cols-6"
           onSubmit={(e) => {
             e.preventDefault()
@@ -71,7 +73,7 @@ export default function AuditPage() {
         <ErrorBox error={q.error} className="m-4" />
         {q.data && (
           <div className="overflow-x-auto">
-            <table className="table">
+            <table className="table table-cards">
               <thead>
                 <tr>
                   <th>#</th>
@@ -85,21 +87,21 @@ export default function AuditPage() {
               <tbody>
                 {q.data.items.map((e) => (
                   <tr key={e.seq}>
-                    <td className="mono text-xs text-text-faint">{e.seq}</td>
-                    <td className="whitespace-nowrap text-xs">{fmtDateTime(e.ts)}</td>
-                    <td className="text-xs">
+                    <td className="mono text-xs text-text-faint" data-label="#">{e.seq}</td>
+                    <td className="whitespace-nowrap text-xs" data-label="Fecha">{fmtDateTime(e.ts)}</td>
+                    <td className="text-xs" data-label="Actor">
                       {e.actor?.type === 'user' ? <span className="mono">{e.actor.z}</span> : e.actor?.type}
                       {e.ip && <p className="mono text-text-faint">{e.ip}</p>}
                     </td>
-                    <td className="text-xs">
+                    <td className="text-xs" data-label="Acción">
                       <p className="font-medium">{AUDIT_ACTIONS[e.action] || e.action}</p>
                       <p className="mono text-text-faint">{e.action}</p>
                     </td>
-                    <td className="mono text-xs text-text-faint">
+                    <td className="mono text-xs text-text-faint" data-label="Objeto">
                       {e.target?.type}
                       {e.target?.id && <p>{e.target.id}</p>}
                     </td>
-                    <td className="mono max-w-[320px] truncate text-[11px] text-text-muted" title={JSON.stringify(e.details)}>
+                    <td className="mono max-w-[320px] truncate text-[11px] text-text-muted" data-label="Detalles" title={JSON.stringify(e.details)}>
                       {JSON.stringify(e.details)}
                     </td>
                   </tr>

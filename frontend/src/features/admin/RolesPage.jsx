@@ -142,7 +142,7 @@ function StaleSlots() {
     },
   })
   return (
-    <Card className="!p-0">
+    <Card className="!p-0" data-tour="roles-reasignar">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3">
         <div>
           <p className="section-title">Firmas por reasignar</p>
@@ -162,7 +162,7 @@ function StaleSlots() {
       {q.data && q.data.length === 0 && <EmptyState title="Nada por reasignar">Todas las firmas pendientes están con el titular vigente.</EmptyState>}
       {q.data && q.data.length > 0 && (
         <div className="overflow-x-auto">
-          <table className="table">
+          <table className="table table-cards">
             <thead>
               <tr>
                 <th>Documento</th>
@@ -183,12 +183,12 @@ function StaleSlots() {
                       {s.document.code} · {fmtDateTime(s.requestedAt)}
                     </p>
                   </td>
-                  <td className="mono text-xs">{s.roleKey}</td>
-                  <td>
+                  <td className="mono text-xs" data-label="Rol">{s.roleKey}</td>
+                  <td data-label="Asignada a">
                     {s.assigned?.fullName} {s.assigned && !s.assigned.active && <Badge color="red">Inactivo</Badge>}
                   </td>
-                  <td>{s.currentHolder?.fullName || <Badge color="red">Sin titular</Badge>}</td>
-                  <td className="text-right">
+                  <td data-label="Titular actual">{s.currentHolder?.fullName || <Badge color="red">Sin titular</Badge>}</td>
+                  <td className="text-right" data-actions>
                     <Button variant="secondary" size="sm" onClick={() => setOne(s)}>
                       Reasignar
                     </Button>
@@ -219,12 +219,12 @@ export default function RolesPage() {
           </Button>
         }
       />
-      <Card className="mb-5 !p-0">
+      <Card className="mb-5 !p-0" data-tour="roles-tabla">
         {q.isLoading && <Spinner />}
         <ErrorBox error={q.error} className="m-4" />
         {q.data && (
           <div className="overflow-x-auto">
-            <table className="table">
+            <table className="table table-cards">
               <thead>
                 <tr>
                   <th>Rol</th>
@@ -244,10 +244,10 @@ export default function RolesPage() {
                         <p className="font-medium">{r.label}</p>
                         <p className="mono text-xs text-text-faint">{`{{firma:${r.key}}}`}</p>
                       </td>
-                      <td>
+                      <td data-label="Titular">
                         {r.holder?.fullName} {r.holder && !r.holder.active && <Badge color="red">Inactivo</Badge>}
                       </td>
-                      <td>
+                      <td data-label="Suplente">
                         {r.delegate ? (
                           <>
                             {r.delegate.fullName}
@@ -259,7 +259,7 @@ export default function RolesPage() {
                           '—'
                         )}
                       </td>
-                      <td>
+                      <td data-label="Pendientes">
                         {r.pendingSlots}
                         {r.staleSlots > 0 && (
                           <p>
@@ -267,10 +267,10 @@ export default function RolesPage() {
                           </p>
                         )}
                       </td>
-                      <td>
+                      <td data-label="Estado">
                         <ActiveBadge active={r.active} />
                       </td>
-                      <td className="text-right">
+                      <td className="text-right" data-actions>
                         <Button variant="ghost" size="sm" onClick={() => setEditing(r)} aria-label="Editar">
                           <Pencil size={14} />
                         </Button>

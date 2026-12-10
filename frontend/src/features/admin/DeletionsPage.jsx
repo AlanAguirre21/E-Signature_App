@@ -39,13 +39,13 @@ export default function DeletionsPage() {
           Para solicitar una eliminación, abre el documento y usa «Solicitar eliminación».
         </Alert>
       )}
-      <Card className="!p-0">
+      <Card className="!p-0" data-tour="eliminaciones-tabla">
         {q.isLoading && <Spinner />}
         <ErrorBox error={q.error || reject.error} className="m-4" />
         {q.data && q.data.items.length === 0 && <EmptyState title="No hay solicitudes de eliminación" />}
         {q.data && q.data.items.length > 0 && (
           <div className="overflow-x-auto">
-            <table className="table">
+            <table className="table table-cards">
               <thead>
                 <tr>
                   <th>Documento</th>
@@ -69,12 +69,12 @@ export default function DeletionsPage() {
                         )}
                         <p className="mono text-xs text-text-faint">{r.document?.code}</p>
                       </td>
-                      <td className="max-w-[280px] text-sm text-text-muted">{r.reason}</td>
-                      <td className="text-sm">
+                      <td className="max-w-[280px] text-sm text-text-muted" data-label="Motivo">{r.reason}</td>
+                      <td className="text-sm" data-label="Solicitó">
                         {r.requestedBy?.fullName}
                         <p className="text-xs text-text-faint">{fmtDateTime(r.createdAt)}</p>
                       </td>
-                      <td>
+                      <td data-label="Estado">
                         <Badge color={STATE[r.state]?.color}>{STATE[r.state]?.label || r.state}</Badge>
                         {r.purgeAt && r.state === 'scheduled' && <p className="text-xs text-text-faint">Borrado {fmtDateTime(r.purgeAt)}</p>}
                         {r.approvals.map((a, i) => (
@@ -83,7 +83,7 @@ export default function DeletionsPage() {
                           </p>
                         ))}
                       </td>
-                      <td className="text-right whitespace-nowrap">
+                      <td className="text-right whitespace-nowrap" data-actions>
                         {r.state === 'requested' && (
                           <>
                             <Button variant="ghost" size="sm" loading={reject.isPending && reject.variables === r.id} onClick={() => window.confirm('¿Rechazar la solicitud? El documento vuelve a su estado anterior.') && reject.mutate(r.id)}>

@@ -39,6 +39,7 @@ export default function DocumentsPage({ admin = false }) {
   return (
     <>
       <PageHeader
+        tour="documentos"
         title={admin ? 'Todos los documentos' : 'Mis documentos'}
         subtitle={admin ? 'Vista de administración' : 'Documentos que subiste o en los que firmas'}
         actions={
@@ -49,6 +50,7 @@ export default function DocumentsPage({ admin = false }) {
       />
       <Card className="!p-0">
         <form
+          data-tour="documentos-filtros"
           className="grid gap-3 border-b border-border p-4 sm:grid-cols-2 lg:grid-cols-6"
           onSubmit={(e) => {
             e.preventDefault()
@@ -94,8 +96,8 @@ export default function DocumentsPage({ admin = false }) {
         <ErrorBox error={list.error} className="m-4" />
         {list.data && list.data.items.length === 0 && <EmptyState icon={FileText} title="No hay documentos con estos filtros" />}
         {list.data && list.data.items.length > 0 && (
-          <div className="overflow-x-auto">
-            <table className="table">
+          <div className="overflow-x-auto" data-tour="documentos-tabla">
+            <table className="table table-cards">
               <thead>
                 <tr>
                   <th>Documento</th>
@@ -118,15 +120,15 @@ export default function DocumentsPage({ admin = false }) {
                         {d.isOwner && ' · tuyo'}
                       </p>
                     </td>
-                    <td className="text-text-muted">{d.typeName}</td>
-                    <td>
+                    <td className="text-text-muted" data-label="Tipo">{d.typeName}</td>
+                    <td data-label="Estado">
                       <DocStatus status={d.status} />
                     </td>
-                    <td className="whitespace-nowrap text-text-muted">
+                    <td className="whitespace-nowrap text-text-muted" data-label="Firmas">
                       {d.signed + d.pending > 0 ? `${d.signed} de ${d.signed + d.pending}` : '—'}
                     </td>
-                    <td className="whitespace-nowrap text-text-muted">{fmtDate(d.createdAt)}</td>
-                    <td className="hidden whitespace-nowrap text-text-muted md:table-cell">{d.status === 'pending' ? fmtDate(d.expiresAt) : '—'}</td>
+                    <td className="whitespace-nowrap text-text-muted" data-label="Creado">{fmtDate(d.createdAt)}</td>
+                    <td className="hidden whitespace-nowrap text-text-muted md:table-cell" data-label="Vence">{d.status === 'pending' ? fmtDate(d.expiresAt) : '—'}</td>
                   </tr>
                 ))}
               </tbody>

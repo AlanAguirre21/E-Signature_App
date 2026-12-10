@@ -127,7 +127,7 @@ export default function AdminDashboard() {
       )}
 
       {d && (
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6" data-tour="tablero-indicadores">
           <Stat label="Firmas pendientes" value={d.pendingSlots} />
           <Stat label="Vencen en ≤ 2 días" value={d.overdueSlots} tone={d.overdueSlots ? 'warning' : undefined} />
           <Stat label="Firmas (30 días)" value={d.signaturesLast30d} />
@@ -137,7 +137,7 @@ export default function AdminDashboard() {
         </div>
       )}
 
-      <div className="mt-5 grid gap-5 lg:grid-cols-2">
+      <div className="mt-5 grid gap-5 lg:grid-cols-2" data-tour="tablero-detalle">
         {d && (
           <Card>
             <p className="section-title mb-4">Pendientes por área del firmante</p>

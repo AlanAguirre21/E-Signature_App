@@ -22,6 +22,7 @@ import {
 } from 'lucide-react'
 import { useAuth } from './auth.jsx'
 import { get } from '../lib/api.js'
+import Asistente from '../components/Asistente.jsx'
 
 function NavItem({ to, icon: Icon, children, badge, end }) {
   return (
@@ -36,11 +37,11 @@ function NavItem({ to, icon: Icon, children, badge, end }) {
 function Sidebar({ user, inboxCount }) {
   return (
     <nav className="flex h-full flex-col gap-1 p-3" aria-label="Navegación principal">
-      <div className="mb-3 flex items-center gap-3 px-2 py-2">
-        <img src="/ZF_logo.svg" alt="ZF" className="h-9 w-9" />
-        <div className="leading-tight">
-          <p className="text-sm font-bold">Portal de Firmas</p>
-          <p className="text-xs text-text-faint">ZF El Salto</p>
+      <div className="mb-3 flex flex-col items-start gap-2 px-2 py-2">
+        <img src="/SF_logo.svg" alt="Smart Factory" className="h-18 w-auto max-w-full self-center" />
+        <div className="w-full text-center leading-tight">
+          <h1 className="text-base font-bold text-text">Portal de Firmas</h1>
+          <h2 className="text-xs font-medium text-text-faint">ZF El Salto</h2>
         </div>
       </div>
       <NavItem to="/" icon={Inbox} badge={inboxCount} end>
@@ -110,7 +111,7 @@ export default function Layout() {
 
   return (
     <div className="flex min-h-screen">
-      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 overflow-y-auto border-r border-border lg:block" style={sidebarStyle}>
+      <aside data-tour="menu" className="sticky top-0 hidden h-screen w-64 shrink-0 overflow-y-auto border-r border-border lg:block" style={sidebarStyle}>
         <Sidebar user={user} inboxCount={inbox.data?.count} />
       </aside>
 
@@ -128,6 +129,7 @@ export default function Layout() {
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header
+          data-tour="encabezado"
           className="sticky top-0 z-30 flex items-center gap-2 border-b border-border px-3 py-2 sm:px-5"
           style={{ background: 'rgba(255,255,255,0.78)', backdropFilter: 'saturate(180%) blur(28px)', WebkitBackdropFilter: 'saturate(180%) blur(28px)' }}
         >
@@ -148,6 +150,7 @@ export default function Layout() {
           <Outlet />
         </main>
       </div>
+      <Asistente user={user} />
     </div>
   )
 }

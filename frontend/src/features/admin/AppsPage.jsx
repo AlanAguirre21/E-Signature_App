@@ -124,7 +124,7 @@ function Deliveries({ apps }) {
   const resend = useMutation({ mutationFn: (id) => post(`/api/admin/webhook-deliveries/${id}/resend`, {}), onSuccess: () => qc.invalidateQueries({ queryKey: ['deliveries'] }) })
   const color = { delivered: 'green', pending: 'orange', failed: 'red' }
   return (
-    <Card className="!p-0">
+    <Card className="!p-0" data-tour="apps-entregas">
       <div className="flex flex-wrap items-center gap-3 border-b border-border px-4 py-3">
         <p className="section-title mr-auto">Entregas de webhooks</p>
         <select className="select !w-auto" value={appId} onChange={(e) => (setAppId(e.target.value), setPage(1))} aria-label="App">
@@ -145,7 +145,7 @@ function Deliveries({ apps }) {
       <ErrorBox error={q.error || resend.error} className="m-4" />
       {q.data && (
         <div className="overflow-x-auto">
-          <table className="table">
+          <table className="table table-cards">
             <thead>
               <tr>
                 <th>Evento</th>
@@ -163,15 +163,15 @@ function Deliveries({ apps }) {
                     <span className="mono text-xs">{d.event}</span>
                     <p className="text-xs text-text-faint">{fmtDateTime(d.createdAt)}</p>
                   </td>
-                  <td>{d.app}</td>
-                  <td className="mono text-xs">{d.documentCode}</td>
-                  <td>
+                  <td data-label="App">{d.app}</td>
+                  <td className="mono text-xs" data-label="Documento">{d.documentCode}</td>
+                  <td data-label="Estado">
                     <Badge color={color[d.state]}>{d.state}</Badge>
                     {d.lastError && <p className="max-w-[220px] truncate text-xs text-danger" title={d.lastError}>{d.lastError}</p>}
                     {d.state === 'pending' && d.nextRetryAt && <p className="text-xs text-text-faint">Reintento {fmtDateTime(d.nextRetryAt)}</p>}
                   </td>
-                  <td>{d.attempts}</td>
-                  <td className="text-right">
+                  <td data-label="Intentos">{d.attempts}</td>
+                  <td className="text-right" data-actions>
                     <Button variant="ghost" size="sm" loading={resend.isPending && resend.variables === d.id} onClick={() => resend.mutate(d.id)} title="Reenviar">
                       <Send size={14} aria-hidden /> Reenviar
                     </Button>
@@ -202,6 +202,7 @@ export default function AppsPage() {
   return (
     <>
       <PageHeader
+        tour="apps"
         title="Apps e integración"
         subtitle="Apps de la planta que crean documentos por API"
         actions={
@@ -210,12 +211,12 @@ export default function AppsPage() {
           </Button>
         }
       />
-      <Card className="mb-5 !p-0">
+      <Card className="mb-5 !p-0" data-tour="apps-tabla">
         {q.isLoading && <Spinner />}
         <ErrorBox error={q.error || rotate.error} className="m-4" />
         {q.data && (
           <div className="overflow-x-auto">
-            <table className="table">
+            <table className="table table-cards">
               <thead>
                 <tr>
                   <th>App</th>
@@ -240,15 +241,15 @@ export default function AppsPage() {
                         </p>
                       )}
                     </td>
-                    <td className="text-xs">{a.allowedDocTypes.join(', ') || '—'}</td>
-                    <td className="max-w-[240px] truncate text-xs" title={a.webhookUrl}>
+                    <td className="text-xs" data-label="Tipos">{a.allowedDocTypes.join(', ') || '—'}</td>
+                    <td className="max-w-[240px] truncate text-xs" data-label="Webhook" title={a.webhookUrl}>
                       {a.webhookUrl || '—'}
                       {a.pushFileInWebhook && <Badge color="blue">con PDF</Badge>}
                     </td>
-                    <td>
+                    <td data-label="Estado">
                       <ActiveBadge active={a.active} />
                     </td>
-                    <td className="text-right whitespace-nowrap">
+                    <td className="text-right whitespace-nowrap" data-actions>
                       <Button
                         variant="ghost"
                         size="sm"

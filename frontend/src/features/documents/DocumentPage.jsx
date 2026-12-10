@@ -359,7 +359,7 @@ export default function DocumentPage() {
 
   return (
     <>
-      <div className="mb-4 flex flex-wrap items-start gap-3">
+      <div className="mb-4 flex flex-wrap items-start gap-3" data-tour="documento-encabezado">
         <button type="button" className="btn btn-ghost" onClick={() => navigate(-1)} aria-label="Volver">
           <ArrowLeft size={18} />
         </button>
@@ -404,7 +404,7 @@ export default function DocumentPage() {
       {['deletion_requested', 'scheduled_purge'].includes(doc.status) && <Alert kind="warning" className="mb-4">Este documento tiene una solicitud de eliminación en curso.</Alert>}
 
       <div className={`grid gap-5 lg:grid-cols-[minmax(0,1fr)_380px] ${myPending.length && doc.status === 'pending' ? 'pb-24 lg:pb-0' : ''}`}>
-        <div className="min-w-0">
+        <div className="min-w-0" data-tour="documento-visor">
           {doc.currentVersion > 0 && !['scheduled_purge', 'purged'].includes(doc.status) ? (
             <>
               {viewVersion && viewVersion !== doc.currentVersion && (
@@ -453,7 +453,7 @@ export default function DocumentPage() {
               <ManualPlacement doc={doc} drafts={drafts} setDrafts={setDrafts} role={role} setRole={setRole} onDone={refresh} onExit={() => (setPlacingMode(false), setDrafts([]))} />
             </Card>
           ) : (
-            <Card className="space-y-4">
+            <Card className="space-y-4" data-tour="documento-panel">
               <Tabs
                 value={tab}
                 onChange={setTab}
@@ -489,7 +489,7 @@ export default function DocumentPage() {
       {/* Phones: keep the sign action reachable without scrolling past the side panel. */}
       {myPending.length > 0 && doc.status === 'pending' && (
         <div
-          className="fixed inset-x-0 bottom-0 z-20 border-t border-border p-3 lg:hidden"
+          className="barra-firma fixed inset-x-0 bottom-0 z-20 border-t border-border p-3 lg:hidden"
           style={{ background: 'rgba(255,255,255,0.9)', backdropFilter: 'saturate(180%) blur(28px)', WebkitBackdropFilter: 'saturate(180%) blur(28px)' }}
         >
           <Button size="lg" className="w-full" onClick={() => setSigning(myPending.map((s) => s.id))}>

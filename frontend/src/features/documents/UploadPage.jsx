@@ -54,6 +54,7 @@ export default function UploadPage() {
             }}
           >
             <div
+              data-tour="subir-archivo"
               role="button"
               tabIndex={0}
               onClick={() => inputRef.current?.click()}
@@ -86,6 +87,7 @@ export default function UploadPage() {
               </div>
             )}
             {localError && <Alert kind="error">{localError}</Alert>}
+            <div className="space-y-4" data-tour="subir-datos">
             <Field label="Tipo de documento">
               {(id) => (
                 <select id={id} className="select" value={typeCode} onChange={(e) => setTypeCode(e.target.value)} required>
@@ -101,13 +103,14 @@ export default function UploadPage() {
             <Field label="Título" hint="Entre 3 y 200 caracteres.">
               {(id) => <input id={id} className="input" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} required />}
             </Field>
+            </div>
             <ErrorBox error={upload.error} />
-            <Button type="submit" size="lg" className="w-full" loading={upload.isPending} disabled={!file || !typeCode || title.trim().length < 3}>
+            <Button type="submit" size="lg" className="w-full" data-tour="subir-boton" loading={upload.isPending} disabled={!file || !typeCode || title.trim().length < 3}>
               Subir y preparar
             </Button>
           </form>
         </Card>
-        <Card className="space-y-3 text-sm text-text-muted">
+        <Card className="space-y-3 text-sm text-text-muted" data-tour="subir-ayuda">
           <p className="section-title">¿Dónde va cada firma?</p>
           <p>
             Escribe en el documento una etiqueta donde debe ir cada firma, por ejemplo <code className="mono rounded bg-white/70 px-1">{'{{firma:gerente_calidad}}'}</code>. El portal la detecta, la oculta y coloca ahí la firma con su código QR.

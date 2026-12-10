@@ -7,6 +7,33 @@ import { ErrorBox, Spinner } from './ui.jsx'
 
 pdfjs.GlobalWorkerOptions.workerSrc = workerUrl
 
+const LABEL_MARGIN = 4
+
+/**
+ * Label above a signature box, kept inside the page: it slides left when the box is near the right edge,
+ * shortens with an ellipsis when longer than the page, and moves below the box when there is no room above.
+ */
+function AnchorLabel({ box, pageWidth, text, children }) {
+  const ref = useRef(null)
+  // Measured after layout and applied straight to the element: no extra render.
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const overflowRight = box.left + el.offsetWidth - (pageWidth - LABEL_MARGIN)
+    el.style.left = `${Math.max(LABEL_MARGIN - box.left, Math.min(0, -overflowRight))}px`
+  }, [box.left, pageWidth, text])
+  const below = box.top < 22
+  return (
+    <span
+      ref={ref}
+      className="anchor-label"
+      style={{ maxWidth: pageWidth - 2 * LABEL_MARGIN, ...(below ? { top: 'calc(100% + 2px)' } : null) }}
+    >
+      {children}
+    </span>
+  )
+}
+
 function usePdf(url) {
   const [state, setState] = useState({ pdf: null, error: null, loading: true })
   useEffect(() => {
@@ -131,7 +158,11 @@ function Page({ pdf, number, width, overlays, drafts, placing, onPlace, onMoveDr
           const r = rect(a)
           return (
             <div key={a.key} className={`anchor-box ${a.variant || ''}`} style={r} title={a.label}>
-              {a.label && <span className="anchor-label">{a.label}</span>}
+              {a.label && (
+                <AnchorLabel box={r} pageWidth={width} text={a.label}>
+                  {a.label}
+                </AnchorLabel>
+              )}
             </div>
           )
         })}
@@ -148,12 +179,12 @@ function Page({ pdf, number, width, overlays, drafts, placing, onPlace, onMoveDr
               onPointerUp={() => setTimeout(() => setDrag(null), 0)}
               onClick={(e) => e.stopPropagation()}
             >
-              <span className="anchor-label">
+              <AnchorLabel box={r} pageWidth={width} text={d.label}>
                 {d.label}{' '}
                 <button type="button" className="ml-1 font-bold text-danger" onClick={() => onRemoveDraft?.(d.id)} aria-label="Quitar recuadro">
                   ×
                 </button>
-              </span>
+              </AnchorLabel>
             </div>
           )
         })}

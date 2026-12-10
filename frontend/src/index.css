@@ -165,6 +165,33 @@ body {
 .table tbody tr:hover { background: rgba(59,130,246,.04); }
 .table tbody td { padding: 12px 16px; font-size: .875rem; color: var(--txt1); vertical-align: middle; }
 
+/* Phones: a .table-cards table shows each row as a card. Each <td data-label="…"> gets its column name
+   on the left; a <td> without data-label is the card title (full width); <td data-actions> holds the buttons. */
+@media (max-width: 639.98px) {
+  .table-cards, .table-cards tbody { display: block; }
+  .table-cards thead { display: none; }
+  .table-cards tbody tr,
+  .table-cards tbody tr:last-child {
+    display: block; margin: 10px 12px; padding: 10px 14px;
+    background: rgba(255,255,255,.55); border: 1px solid var(--divider); border-radius: 12px;
+  }
+  .table-cards tbody td {
+    display: block; position: relative; padding: 5px 0 5px 7rem; min-height: 1.75rem;
+    max-width: none; white-space: normal; text-align: left; overflow-wrap: anywhere;
+  }
+  .table-cards tbody td::before {
+    content: attr(data-label); position: absolute; left: 0; top: 7px; width: 6.5rem;
+    font-size: .66rem; font-weight: 700; color: var(--txt3); text-transform: uppercase; letter-spacing: .05em;
+  }
+  .table-cards tbody td:not([data-label]) { padding-left: 0; }
+  .table-cards tbody td:not([data-label])::before { content: none; }
+  .table-cards tbody td[data-actions] {
+    display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px;
+    margin-top: 6px; padding: 8px 0 0; border-top: 1px solid var(--divider);
+  }
+  .table-cards tbody td[data-actions]:empty { display: none; }
+}
+
 /* ---------------------------------------------------------------- badges (§10) */
 .badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 999px; font-size: .69rem; font-weight: 600; letter-spacing: .03em; white-space: nowrap; }
 .badge-blue   { background: rgba(37,99,235,.10);  color: #1d4ed8; }
@@ -190,9 +217,10 @@ body {
 }
 
 /* ---------------------------------------------------------------- tabs */
-.tab { padding: 8px 12px; border-radius: 8px; font-size: .82rem; font-weight: 600; color: var(--txt3); cursor: pointer; background: transparent; border: none; }
+.tab { display: inline-flex; align-items: center; min-height: 40px; padding: 8px 12px; border-radius: 8px; font-size: .82rem; font-weight: 600; color: var(--txt3); cursor: pointer; background: transparent; border: none; }
 .tab:hover { color: var(--txt1); background: var(--nav-hover-bg); }
 .tab[aria-selected="true"] { color: var(--nav-active-txt); background: var(--nav-active-bg); }
+@media (pointer: coarse) { .tab { min-height: 44px; padding: 10px 14px; } }
 
 /* ---------------------------------------------------------------- animations (§14), scrollbar (§15) */
 @keyframes fadeIn  { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:translateY(0); } }
@@ -218,4 +246,12 @@ body {
 .anchor-box.mine { border: 2px solid #b45309; background: rgba(245,158,11,.14); box-shadow: 0 0 0 4px rgba(245,158,11,.18); }
 .anchor-box.signed { border-color: rgba(21,128,61,.5); background: transparent; border-style: solid; }
 .anchor-box.draft { border: 2px solid var(--accent); background: rgba(37,99,235,.14); cursor: move; touch-action: none; }
-.anchor-label { position: absolute; left: 0; top: -20px; font-size: 11px; font-weight: 600; white-space: nowrap; padding: 1px 6px; border-radius: 6px; background: rgba(255,255,255,.92); color: var(--txt2); box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+.anchor-label { position: absolute; left: 0; top: -20px; font-size: 11px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 1px 6px; border-radius: 6px; background: rgba(255,255,255,.92); color: var(--txt2); box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+
+/* Robot asistente (public/vendor/faq-bot.js). Vive en un Shadow DOM; su contenedor es hijo de <body>. */
+/* Se oculta con modales y con el menú del teléfono, para no tapar su contenido. */
+body:has(.modal-overlay, [aria-modal="true"]) [data-faqbot] { display: none; }
+/* En teléfono, se sube sobre la barra fija «Firmar» de la pantalla del documento. */
+@media (max-width: 1023.98px) {
+  body:has(.barra-firma) [data-faqbot] { --faqbot-bottom: calc(72px + env(safe-area-inset-bottom)); }
+}

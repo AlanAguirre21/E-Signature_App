@@ -141,14 +141,15 @@ export function EmptyState({ icon: Icon = Info, title, children }) {
   )
 }
 
-export function PageHeader({ title, subtitle, actions }) {
+/** `tour`: nombre para el recorrido del asistente (data-tour en el título y `${tour}-acciones` en los botones). */
+export function PageHeader({ title, subtitle, actions, tour }) {
   return (
     <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
-      <div className="min-w-0">
+      <div className="min-w-0" data-tour={tour}>
         <h1 className="page-title">{title}</h1>
         {subtitle && <p className="page-subtitle mt-0.5">{subtitle}</p>}
       </div>
-      {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
+      {actions && <div className="flex flex-wrap gap-2" data-tour={tour ? `${tour}-acciones` : undefined}>{actions}</div>}
     </div>
   )
 }

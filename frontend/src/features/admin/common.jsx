@@ -94,7 +94,7 @@ export function CrudTable({ title, endpoint, queryKey, columns, fields, toPayloa
       <ErrorBox error={list.error} className="m-4" />
       {list.data && (
         <div className="overflow-x-auto">
-          <table className="table">
+          <table className="table table-cards">
             <thead>
               <tr>
                 {columns.map((c) => (
@@ -106,10 +106,12 @@ export function CrudTable({ title, endpoint, queryKey, columns, fields, toPayloa
             <tbody>
               {list.data.map((item) => (
                 <tr key={item._id}>
-                  {columns.map((c) => (
-                    <td key={c.key}>{c.render ? c.render(item) : item[c.key]}</td>
+                  {columns.map((c, i) => (
+                    <td key={c.key} data-label={i === 0 ? undefined : c.label}>
+                      {c.render ? c.render(item) : item[c.key]}
+                    </td>
                   ))}
-                  <td className="text-right">
+                  <td className="text-right" data-actions>
                     <Button variant="ghost" size="sm" onClick={() => open(item)} aria-label="Editar">
                       <Pencil size={14} />
                     </Button>

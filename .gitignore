@@ -3,3 +3,63 @@ E-Signature_Portal_Spec.md
 
 # FOLDERS:
 node_modules*
+.claude/skills/
+
+# SECRETS / ENVIRONMENT:
+.env
+.env.*
+!.env.example
+*.local
+*.p12
+*.pfx
+*.pem
+*.key
+*.crt
+
+# RUNTIME DATA (uploaded documents, signatures, temp files):
+backend/data/
+backend/certs/
+backend/uploads/
+
+# BUILD OUTPUT:
+dist/
+dist-ssr/
+build/
+coverage/
+*.tsbuildinfo
+
+# LOGS:
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# PM2 / PROCESS:
+.pm2/
+*.pid
+
+# BACKUPS / DATABASE DUMPS:
+*.sql
+*.sql.gz
+*.dump
+*.bak
+
+# CACHES:
+.cache/
+.eslintcache
+.vite/
+
+# EDITORS:
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+.idea/
+*.sw?
+*.suo
+
+# OS:
+.DS_Store
+Thumbs.db
+desktop.ini

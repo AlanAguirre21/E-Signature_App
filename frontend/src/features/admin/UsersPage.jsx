@@ -214,6 +214,7 @@ export default function UsersPage() {
   return (
     <>
       <PageHeader
+        tour="usuarios"
         title="Usuarios"
         subtitle="Empleados con Z registrados en el portal"
         actions={
@@ -227,7 +228,7 @@ export default function UsersPage() {
           </>
         }
       />
-      <Card className="!p-0">
+      <Card className="!p-0" data-tour="usuarios-tabla">
         <div className="border-b border-border p-4">
           <div className="relative max-w-md">
             <Search size={16} className="absolute top-1/2 left-3 -translate-y-1/2 text-text-ghost" aria-hidden />
@@ -247,7 +248,7 @@ export default function UsersPage() {
         <ErrorBox error={list.error} className="m-4" />
         {list.data && (
           <div className="overflow-x-auto">
-            <table className="table">
+            <table className="table table-cards">
               <thead>
                 <tr>
                   <th>Z</th>
@@ -260,16 +261,16 @@ export default function UsersPage() {
               <tbody>
                 {list.data.items.map((u) => (
                   <tr key={u.id}>
-                    <td className="mono">{u.z}</td>
-                    <td>
+                    <td className="mono" data-label="Z">{u.z}</td>
+                    <td data-label="Nombre">
                       <p className="font-medium">{u.fullName}</p>
                       <p className="text-xs text-text-faint">{u.email}</p>
                     </td>
-                    <td className="text-text-muted">
+                    <td className="text-text-muted" data-label="Puesto / Área">
                       {u.position?.title}
                       <p className="text-xs text-text-faint">{u.area?.name}</p>
                     </td>
-                    <td>
+                    <td data-label="Estado">
                       <div className="flex flex-wrap gap-1">
                         <ActiveBadge active={u.active} />
                         {u.globalRole === 'admin' && <Badge color="blue">Admin</Badge>}
@@ -279,7 +280,7 @@ export default function UsersPage() {
                         {!u.hasSignature && <Badge color="gray">Sin firma</Badge>}
                       </div>
                     </td>
-                    <td className="text-right whitespace-nowrap">
+                    <td className="text-right whitespace-nowrap" data-actions>
                       {u.systemAccount ? (
                         <span className="text-xs text-text-faint" title="Cuenta del sistema: se administra solo desde la configuración del servidor">
                           No editable
