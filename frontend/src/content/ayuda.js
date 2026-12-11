@@ -73,7 +73,7 @@ export const FAQS = [
 // Partes comunes (sin route): solo en el recorrido completo, al inicio.
 const COMUNES = [
   { target: t('menu'), title: 'Menú', text: 'Desde aquí cambias de pantalla. El número junto a «Por firmar» indica cuántas firmas tienes pendientes.' },
-  { target: t('encabezado'), title: 'Tu sesión', keywords: 'salir cerrar sesion', text: 'Aquí ves tu nombre y puesto. Con Salir cierras tu sesión.' },
+  { target: t('encabezado'), title: 'Tu cuenta', keywords: 'salir cerrar sesion cuenta perfil usuario', text: 'Aquí ves tu nombre y puesto. Ábrelo para ir a tu perfil o cerrar sesión.' },
 ]
 
 const USUARIO = [

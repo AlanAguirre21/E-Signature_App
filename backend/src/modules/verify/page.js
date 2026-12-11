@@ -48,7 +48,7 @@ function lookupForm(value = '') {
 
 export function renderVerifyPage({ data, nonce, logo, lookup }) {
   const head = `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex"><title>Verificación de firma · ZF El Salto</title><style>${STYLES}</style></head><body>
+<meta name="robots" content="noindex"><link rel="icon" type="image/svg+xml" href="${logo}"><title>Verificación de firma · ZF El Salto</title><style>${STYLES}</style></head><body>
 <header><img src="${logo}" alt="ZF"><div><div class="t">Portal de Firmas Electrónicas</div><div class="s">ZF El Salto · Verificación de firma</div></div></header><main>`;
   const foot = '</main></body></html>';
 

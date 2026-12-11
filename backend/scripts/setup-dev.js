@@ -17,14 +17,14 @@ const passphrase = existing.match(/^SEAL_P12_PASSPHRASE=(.+)$/m)?.[1] || crypto.
 
 const defaults = {
   NODE_ENV: 'development',
-  PORT: '3000',
+  PORT: '3060',
   MONGO_URI: 'mongodb://127.0.0.1:27017/esign',
   SESSION_SECRET: crypto.randomBytes(32).toString('base64url'),
   DATA_ENCRYPTION_KEY: crypto.randomBytes(32).toString('base64'),
   DATA_DIR: './data',
   SEAL_P12_PATH: './certs/seal-dev.p12',
   SEAL_P12_PASSPHRASE: passphrase,
-  PUBLIC_BASE_URL: 'http://localhost:5173',
+  PUBLIC_BASE_URL: 'http://localhost:5160',
   PA_OTP_FLOW_URL: '',
   PA_NOTIFY_FLOW_URL: '',
   PA_FLOW_SECRET: '',

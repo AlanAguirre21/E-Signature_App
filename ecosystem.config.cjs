@@ -7,7 +7,7 @@ module.exports = {
       cwd: '/srv/esign/app/backend',
       instances: 2,
       exec_mode: 'cluster',
-      env: { NODE_ENV: 'production' },
+      env: { NODE_ENV: 'production', PORT: 3060 }, // portal + API + /v verification page
       max_memory_restart: '700M',
       kill_timeout: 10000,
     },

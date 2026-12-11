@@ -29,9 +29,9 @@ npm run setup:dev                # backend/.env with random secrets + self-signe
 npm run migrate
 npm run seed -- --with-pins      # sample areas, positions, roles, types and users (PIN 246810)
 
-npm run dev:api                  # terminal 1 — http://localhost:3000
+npm run dev:api                  # terminal 1 — http://localhost:3060
 npm run dev:worker               # terminal 2 — conversions, stamping, sealing, webhooks
-npm run dev:web                  # terminal 3 — http://localhost:5173 (proxies /api and /v to :3000)
+npm run dev:web                  # terminal 3 — http://localhost:5160 (proxies /api and /v to :3060)
 ```
 
 Without Power Automate configured, **one-time codes are printed in the API terminal** (`[DEV OTP] Z100200 (login): 123456`). Seeded users: `Z100100` / `Z100101` (admins), `Z100200` Supervisor de Producción, `Z100345` Gerente de Calidad, `Z100500` Director de Planta, `Z100777` Ingeniero de Calidad.

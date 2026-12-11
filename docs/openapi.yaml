@@ -20,7 +20,7 @@ info:
     |now − timestamp| ≤ 300 s. Deduplicate by `deliveryId`; deliveries can repeat. Respond 2xx within 10 s.
     Retries after 1 min, 5 min, 30 min, 2 h, 6 h, 24 h. Events of one document arrive in order.
 servers:
-  - url: https://esign.elsalto.local/api/v1
+  - url: https://esign.elsalto.local:3060/api/v1
     description: Production (plant network)
 security:
   - apiKey: []

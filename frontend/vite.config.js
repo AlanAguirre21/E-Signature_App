@@ -4,7 +4,7 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { defineConfig } from 'vite'
 
-const API = process.env.ESIGN_API_URL || 'http://localhost:3000'
+const API = process.env.ESIGN_API_URL || 'http://localhost:3060'
 
 // pdf.js needs its character maps, standard fonts and wasm decoders at runtime.
 // Served from node_modules in dev and copied into dist/pdfjs at build time.
@@ -34,7 +34,8 @@ function pdfjsAssets() {
 export default defineConfig({
   plugins: [react(), tailwindcss(), pdfjsAssets()],
   server: {
-    port: 5173,
+    port: 5160,
+    strictPort: true,
     proxy: {
       '/api': { target: API, changeOrigin: false },
       '^/v(/|$)': { target: API, changeOrigin: false },

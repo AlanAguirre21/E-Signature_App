@@ -12,7 +12,7 @@ import crypto from 'node:crypto';
 import { PDFDocument, StandardFonts } from 'pdf-lib';
 import sharp from 'sharp';
 
-const BASE = 'http://localhost:3000';
+const BASE = 'http://localhost:3060';
 const LOG = process.argv[2];
 if (!LOG || !fs.existsSync(LOG)) {
   console.error('Usage: npm run test:e2e -- <path to the API stdout log>');

@@ -29,9 +29,9 @@ sudo useradd --system --create-home --home-dir /home/esign --shell /usr/sbin/nol
 sudo mkdir -p /srv/esign/{app,data,certs/tls,certs/seal,backups,logs}
 sudo chown -R esign:esign /srv/esign && sudo chmod 750 /srv/esign/data
 
-# Firewall: 443 from plant networks, 22 from the IT admin range only (adjust ranges)
+# Firewall: 3060 (portal) from plant networks, 22 from the IT admin range only (adjust ranges)
 sudo ufw default deny incoming
-sudo ufw allow from 10.0.0.0/8 to any port 443 proto tcp
+sudo ufw allow from 10.0.0.0/8 to any port 3060 proto tcp
 sudo ufw allow from <IT_ADMIN_RANGE> to any port 22 proto tcp
 sudo ufw enable
 timedatectl            # NTP must be active: signature timestamps depend on it
@@ -82,7 +82,7 @@ sudo chmod 400 backend/.env
 
 Required values: `MONGO_URI` (with `esign_app` and `replicaSet=rs0`), `SESSION_SECRET`, `DATA_ENCRYPTION_KEY` (`openssl rand -base64 32`), `SEAL_P12_PATH` / `SEAL_P12_PASSPHRASE`, `TLS_CERT_PATH` / `TLS_KEY_PATH`, `PUBLIC_BASE_URL` (the URL printed in every QR code: get it right before the first signature), `PA_OTP_FLOW_URL`, `PA_NOTIFY_FLOW_URL`, `PA_FLOW_SECRET`, `SYSTEM_ADMIN_Z` / `SYSTEM_ADMIN_PIN` / `SYSTEM_ADMIN_EMAIL` (see below). `OTP_DEV_ECHO` is ignored when `NODE_ENV=production`.
 
-Port 443 as non-root: `sudo setcap 'cap_net_bind_service=+ep' "$(readlink -f "$(which node)")"` (repeat after each Node upgrade), or set `PORT=8443` and redirect 443 → 8443 in the firewall.
+The API listens on port **3060** (`PORT` in `backend/.env`, also pinned in `ecosystem.config.cjs`). It is above 1024, so no `setcap` is needed. Because the port is not the HTTPS default, `PUBLIC_BASE_URL` must include it (e.g. `https://esign.elsalto.local:3060`); to serve on plain `https://esign.elsalto.local` instead, redirect 443 → 3060 in the firewall and leave the port out of `PUBLIC_BASE_URL`.
 
 ```bash
 cd /srv/esign/app/backend
