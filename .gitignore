@@ -1,9 +1,12 @@
 # FILES:
 E-Signature_Portal_Spec.md
+DESIGN_SYSTEM.md
 
 # FOLDERS:
 node_modules*
 .claude/skills/
+.vscode/
+docs/
 
 # SECRETS / ENVIRONMENT:
 .env
