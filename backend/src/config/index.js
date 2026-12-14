@@ -61,7 +61,6 @@ export const config = {
     flowSecret: env.PA_FLOW_SECRET || '',
     timeoutMs: 10_000,
   },
-  smtp: { url: env.SMTP_URL || '', from: env.SMTP_FROM || 'esign-noreply@localhost' },
   // Development only: print OTPs and notifications to the console when no flow is configured.
   otpDevEcho: !isProd && bool(env.OTP_DEV_ECHO, true),
   sofficePath: env.SOFFICE_PATH || (process.platform === 'win32' ? 'C:\\Program Files\\LibreOffice\\program\\soffice.exe' : 'soffice'),

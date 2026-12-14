@@ -159,7 +159,6 @@ systemRouter.get('/status', async (_req, res) => {
     seal,
     teamsConfigured: Boolean(config.powerAutomate.otpFlowUrl),
     notifyConfigured: Boolean(config.powerAutomate.notifyFlowUrl),
-    smtpConfigured: Boolean(config.smtp.url),
     devOtpEcho: config.otpDevEcho,
     nodeEnv: config.nodeEnv,
   });

@@ -28,7 +28,6 @@ const defaults = {
   PA_OTP_FLOW_URL: '',
   PA_NOTIFY_FLOW_URL: '',
   PA_FLOW_SECRET: '',
-  SMTP_URL: '',
   OTP_DEV_ECHO: 'true',
   SYSTEM_ADMIN_Z: 'Z0348562',
   SYSTEM_ADMIN_PIN: '210604',

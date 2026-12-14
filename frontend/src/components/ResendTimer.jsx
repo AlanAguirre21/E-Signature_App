@@ -33,7 +33,6 @@ export function ResendCode({ challenge, onResent, onError }) {
 }
 
 export function deliveryText(challenge) {
-  if (challenge.channel === 'email') return 'Te enviamos el código por correo electrónico (Teams no estuvo disponible).'
   if (challenge.channel === 'console') return 'Modo desarrollo: el código aparece en la consola del servidor.'
   return `Te enviamos un código por Microsoft Teams (${challenge.maskedUpn}).`
 }

@@ -53,7 +53,7 @@ Documents (PDF or DOCX) are uploaded in the portal or sent by other plant apps t
 | Backend | Node.js 24, Express 5, Mongoose, agenda (job queue) |
 | PDF | pdf-lib, pdfjs-dist, @signpdf (PAdES seal), qrcode, sharp; LibreOffice for DOCX → PDF |
 | Database | MongoDB 8 (replica set) |
-| Notifications | Power Automate / Teams Workflows, SMTP fallback |
+| Notifications | Power Automate / Teams Workflows (no e-mail) |
 | Runtime | PM2 on Ubuntu |
 
 ## Getting started

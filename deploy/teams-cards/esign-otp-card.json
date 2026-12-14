@@ -1,0 +1,75 @@
+{
+  "type": "AdaptiveCard",
+  "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+  "version": "1.4",
+  "body": [
+    {
+      "type": "Image",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/94/ZF_logo_STD_Blue_3CC.svg/250px-ZF_logo_STD_Blue_3CC.svg.png",
+      "height": "40px",
+      "altText": "ZF Group",
+      "horizontalAlignment": "Left"
+    },
+    {
+      "type": "TextBlock",
+      "text": "ZF Group · Portal de Firmas Electrónicas",
+      "size": "Small",
+      "isSubtle": true,
+      "wrap": true
+    },
+    {
+      "type": "TextBlock",
+      "text": "@{if(equals(body('Parse_JSON')?['purpose'], 'login'), 'Código de acceso', if(equals(body('Parse_JSON')?['purpose'], 'sign'), 'Código para firmar', 'Código de verificación'))}",
+      "size": "Large",
+      "weight": "Bolder",
+      "color": "Accent",
+      "spacing": "Small"
+    },
+    {
+      "type": "TextBlock",
+      "text": "@{if(equals(body('Parse_JSON')?['purpose'], 'login'), 'Usa el siguiente código para iniciar sesión en el Portal de Firmas:', if(equals(body('Parse_JSON')?['purpose'], 'sign'), concat('Usa el siguiente código para confirmar la firma de ', string(body('Parse_JSON')?['documentCount']), ' documento(s):'), 'Usa el siguiente código para confirmar tu identidad en el Portal de Firmas:'))}",
+      "wrap": true
+    },
+    {
+      "type": "Container",
+      "style": "emphasis",
+      "spacing": "Medium",
+      "items": [
+        {
+          "type": "TextBlock",
+          "text": "@{body('Parse_JSON')?['code']}",
+          "size": "ExtraLarge",
+          "weight": "Bolder",
+          "fontType": "Monospace",
+          "horizontalAlignment": "Center"
+        }
+      ]
+    },
+    {
+      "type": "TextBlock",
+      "text": "Este código vence a las **@{body('Parse_JSON')?['expiresAtLocal']}** (5 minutos) y solo puede usarse una vez.",
+      "wrap": true,
+      "spacing": "Medium"
+    },
+    {
+      "type": "TextBlock",
+      "text": "No compartas este código con nadie. Ningún colaborador de ZF te lo solicitará por chat, correo o teléfono.",
+      "wrap": true,
+      "isSubtle": true
+    },
+    {
+      "type": "TextBlock",
+      "text": "Si no solicitaste este código, ignora este mensaje e informa a Smart Factory.",
+      "wrap": true,
+      "isSubtle": true,
+      "size": "Small"
+    },
+    {
+      "type": "TextBlock",
+      "text": "Mensaje automático · Por favor, no respondas.",
+      "size": "Small",
+      "isSubtle": true,
+      "spacing": "Large"
+    }
+  ]
+}
